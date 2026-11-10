@@ -6599,15 +6599,6 @@ body:has(.contact-page) {
   }
 }
 
-/* "?" nav tab — bigger than the text links, with extra breathing room.
-   Kept at end of file so it wins over the per-nav link font sizes. */
-a.nav-qmark {
-  font-size: 1rem;
-  line-height: 1;
-  margin-left: 0.7rem;
-  align-self: center;
-}
-
 /* ============================================ */
 /* APHELION FIELD - interactive field lab       */
 /* ============================================ */
