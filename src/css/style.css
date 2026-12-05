@@ -5931,8 +5931,16 @@ body:has(.contact-page) {
 .eden-seq:not(.is-scrub) .eden-seq__rcap { position: static; opacity: 1; color: var(--text-primary); text-shadow: none; padding: 1rem 0; }
 
 /* Drawing-set filmstrip: one large sheet per view so linework stays legible */
+/* A2 sheets are 1.414:1 — cap width so the whole sheet (plus number and
+   caption) fits within one screen height. */
 .project-filmstrip--drawings .project-filmstrip__frame {
-  width: 76vw;
+  width: min(76vw, calc((100vh - 15rem) * 1.414));
+  width: min(76vw, calc((100svh - 15rem) * 1.414));
+}
+
+.project-filmstrip--drawings .project-filmstrip__number {
+  font-size: 2.25rem;
+  margin-bottom: 0.5rem;
 }
 
 .project-filmstrip--drawings .project-filmstrip__image {
@@ -5941,12 +5949,12 @@ body:has(.contact-page) {
 }
 
 .project-filmstrip--drawings .project-filmstrip__arrow {
-  top: 42%;
+  top: 46%;
 }
 
 @media (max-width: 768px) {
   .project-filmstrip--drawings .project-filmstrip__frame {
-    width: 84vw;
+    width: min(84vw, calc((100svh - 12rem) * 1.414));
   }
 }
 
