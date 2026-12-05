@@ -5930,6 +5930,26 @@ body:has(.contact-page) {
 .eden-seq:not(.is-scrub) .eden-seq__reveal img { position: relative; height: auto; }
 .eden-seq:not(.is-scrub) .eden-seq__rcap { position: static; opacity: 1; color: var(--text-primary); text-shadow: none; padding: 1rem 0; }
 
+/* Drawing-set filmstrip: one large sheet per view so linework stays legible */
+.project-filmstrip--drawings .project-filmstrip__frame {
+  width: 76vw;
+}
+
+.project-filmstrip--drawings .project-filmstrip__image {
+  background: #fff;
+  border: 1px solid rgba(17, 17, 15, 0.12);
+}
+
+.project-filmstrip--drawings .project-filmstrip__arrow {
+  top: 42%;
+}
+
+@media (max-width: 768px) {
+  .project-filmstrip--drawings .project-filmstrip__frame {
+    width: 84vw;
+  }
+}
+
 /* Filmstrip arrows */
 .project-filmstrip__arrow {
   position: absolute;
