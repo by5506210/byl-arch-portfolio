@@ -3965,7 +3965,7 @@ body:not(.custom-cursor-enabled) .projects-helix--moodboard-hover .projects-heli
   width: calc(1.125rem * var(--exp-logo-scale));
 }
 
-.about__exp-logo--turtle {
+.about__exp-logo--lakeway {
   height: calc(1.375rem * var(--exp-logo-scale));
 }
 
