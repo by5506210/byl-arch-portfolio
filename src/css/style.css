@@ -3965,6 +3965,10 @@ body:not(.custom-cursor-enabled) .projects-helix--moodboard-hover .projects-heli
   width: calc(1.125rem * var(--exp-logo-scale));
 }
 
+.about__exp-logo--turtle {
+  height: calc(1.375rem * var(--exp-logo-scale));
+}
+
 .about__exp-logo--sasaki {
   width: calc(2.75rem * var(--exp-logo-scale));
 }
@@ -6182,6 +6186,12 @@ body:has(.contact-page) {
 
   .about__experience--logos {
     margin-inline-start: 0;
+  }
+
+  /* Four research logos: shrink slightly so the row stays on screen. */
+  .about__exp-logos--research {
+    --exp-logo-scale: 0.92;
+    gap: 0.35rem;
   }
 
   .slideshow__slide {
