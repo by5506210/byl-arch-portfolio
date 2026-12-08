@@ -3893,6 +3893,94 @@ body:not(.custom-cursor-enabled) .projects-helix--moodboard-hover .projects-heli
   gap: 0.1rem;
 }
 
+/* Size the visible marks for similar visual weight, accounting for their padding. */
+.about__experience--logos {
+  --exp-logo-scale: 1.15;
+  --exp-logo-column: calc(5rem * var(--exp-logo-scale));
+  --exp-logo-gap: 1.25rem;
+  margin-inline-start: calc(-1 * (var(--exp-logo-column) + var(--exp-logo-gap)));
+  gap: 1.2rem;
+}
+
+.about__experience--logos .about__exp-item {
+  display: grid;
+  grid-template-columns: var(--exp-logo-column) minmax(0, 1fr);
+  column-gap: var(--exp-logo-gap);
+  align-items: start;
+}
+
+.about__exp-copy {
+  grid-column: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-width: 0;
+  line-height: 1.45;
+}
+
+.about__exp-logos {
+  grid-column: 1;
+  grid-row: 1;
+  align-self: center;
+  display: inline-flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.65rem;
+  height: calc(1.5rem * var(--exp-logo-scale));
+}
+
+.about__exp-logo {
+  flex: none;
+  width: auto;
+  height: auto;
+  max-width: calc(3.25rem * var(--exp-logo-scale));
+  max-height: calc(1.5rem * var(--exp-logo-scale));
+  object-fit: contain;
+  filter: none;
+  mix-blend-mode: normal;
+}
+
+.about__exp-logo--drafting-room {
+  width: calc(1.35rem * var(--exp-logo-scale));
+}
+
+.about__exp-logo--gsd {
+  height: calc(1.25rem * var(--exp-logo-scale));
+}
+
+/* Keep all three research partners in a single row, including on mobile. */
+.about__exp-logos--research {
+  width: max-content;
+  justify-self: end;
+  gap: 0.5rem;
+  white-space: nowrap;
+}
+
+.about__exp-logo--uw {
+  height: calc(1.375rem * var(--exp-logo-scale));
+}
+
+.about__exp-logo--city {
+  width: calc(1.125rem * var(--exp-logo-scale));
+}
+
+.about__exp-logo--sasaki {
+  width: calc(2.75rem * var(--exp-logo-scale));
+}
+
+.about__exp-logo--taal {
+  width: calc(2.375rem * var(--exp-logo-scale));
+}
+
+.about__exp-logo--byl {
+  width: calc(1.6rem * var(--exp-logo-scale));
+}
+
+.about__exp-logo--blackjack {
+  height: calc(1.4rem * var(--exp-logo-scale));
+}
+
 .about__exp-role {
   font-family: var(--font-primary);
   font-size: 0.74rem;
@@ -6094,6 +6182,10 @@ body:has(.contact-page) {
 
   .about__photo {
     max-width: 240px;
+  }
+
+  .about__experience--logos {
+    margin-inline-start: 0;
   }
 
   .slideshow__slide {
