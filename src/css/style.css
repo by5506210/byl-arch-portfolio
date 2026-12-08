@@ -3949,6 +3949,11 @@ body:not(.custom-cursor-enabled) .projects-helix--moodboard-hover .projects-heli
   height: calc(1.25rem * var(--exp-logo-scale));
 }
 
+/* Solid square mark reads heavier than outline logos, so keep it a touch smaller. */
+.about__exp-logo--gsd-dd {
+  width: calc(1.1rem * var(--exp-logo-scale));
+}
+
 /* Keep all three research partners in a single row, including on mobile. */
 .about__exp-logos--research {
   width: max-content;
