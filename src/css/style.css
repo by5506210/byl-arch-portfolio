@@ -1485,6 +1485,12 @@ body.portfolio-transition-active .slideshow__scroll-hint {
   margin: 0;
 }
 
+/* Wide floor-plan strips stacked like a drawing set, capped so they stay readable but not huge */
+.project-gallery--plans .project-gallery__image {
+  width: min(85%, 1240px);
+  margin-bottom: clamp(1.5rem, 3vw, 3rem);
+}
+
 /* ============================================
    PROJECT CHAPTERS — story-paced layout
    Sticky numbered text beside staggered images, alternating sides,
@@ -6510,6 +6516,15 @@ body:has(.contact-page) {
 
   .project-gallery--trio {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* An odd last image in the two-column mobile trio spans the row instead of sitting alone */
+  .project-gallery--trio > .project-gallery__image:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+
+  .project-gallery--plans .project-gallery__image {
+    width: 95%;
   }
 
   .project-single img {
