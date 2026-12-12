@@ -1485,6 +1485,11 @@ body.portfolio-transition-active .slideshow__scroll-hint {
   margin: 0;
 }
 
+/* Tall poster sheet — keep it to a readable column instead of 85% width */
+.project-gallery--poster .project-gallery__image {
+  width: min(620px, 85%);
+}
+
 .project-gallery--main-views .project-gallery__image img {
   clip-path: inset(0 0 0 0);
   filter: saturate(1);
