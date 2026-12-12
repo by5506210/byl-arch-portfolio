@@ -1485,9 +1485,207 @@ body.portfolio-transition-active .slideshow__scroll-hint {
   margin: 0;
 }
 
-/* Tall poster sheet — keep it to a readable column instead of 85% width */
-.project-gallery--poster .project-gallery__image {
-  width: min(620px, 85%);
+/* ============================================
+   PROJECT CHAPTERS — story-paced layout
+   Sticky numbered text beside staggered images, alternating sides,
+   with edge-to-edge "breath" images between chapters.
+   ============================================ */
+.project-details--spaced .project-details__description + .project-details__description {
+  margin-top: 1.15rem;
+}
+
+.project-chapter {
+  display: grid;
+  grid-template-columns: minmax(220px, 0.34fr) minmax(0, 1fr);
+  gap: clamp(2.5rem, 5vw, 6rem);
+  width: min(88%, 1560px);
+  margin: clamp(6rem, 11vw, 10rem) auto;
+  align-items: start;
+}
+
+.project-chapter--flip {
+  grid-template-columns: minmax(0, 1fr) minmax(220px, 0.34fr);
+}
+
+.project-chapter--flip .project-chapter__text {
+  order: 2;
+}
+
+.project-chapter--intro {
+  display: block;
+  max-width: 560px;
+  margin-bottom: clamp(3rem, 5vw, 4.5rem);
+  text-align: center;
+}
+
+.project-chapter__text {
+  position: sticky;
+  top: 18vh;
+  padding-top: 1.4rem;
+  border-top: 1px solid rgba(0, 0, 0, 0.15);
+}
+
+.project-chapter--intro .project-chapter__text {
+  position: static;
+  border-top: 0;
+  padding-top: 0;
+}
+
+.project-chapter__num {
+  display: block;
+  font-family: var(--font-primary);
+  font-size: clamp(2.8rem, 5.5vw, 5rem);
+  font-weight: 200;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  color: rgba(22, 20, 18, 0.22);
+  margin-bottom: 1.1rem;
+}
+
+.project-chapter__title {
+  font-family: var(--font-primary);
+  font-size: 0.72rem;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.18em;
+  color: var(--text-primary);
+  margin: 0 0 0.9rem;
+}
+
+.project-chapter__body {
+  font-family: var(--font-primary);
+  font-size: 0.84rem;
+  line-height: 1.75;
+  font-weight: 300;
+  color: var(--dark-gray);
+  margin: 0;
+}
+
+.project-chapter__media {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(2.5rem, 5vw, 5rem);
+  min-width: 0;
+}
+
+/* Images inside chapters keep the site's reveal (.project-gallery__image) but drop its 85% width */
+.project-page .project-chapter .project-gallery__image,
+.project-page .project-breath .project-gallery__image {
+  width: 100%;
+  margin: 0;
+}
+
+.project-chapter figure,
+.project-breath figure {
+  margin: 0;
+}
+
+.project-chapter figcaption,
+.project-breath figcaption {
+  margin-top: 0.75rem;
+  font-family: var(--font-primary);
+  font-size: 0.62rem;
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+  color: var(--dark-gray);
+}
+
+/* Two images side by side */
+.project-chapter__pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(1.25rem, 2.6vw, 2.75rem);
+  align-items: end;
+}
+
+/* Smaller, inset pair — plans under the axonometrics */
+.project-chapter__pair--inset {
+  width: 78%;
+  margin-left: auto;
+}
+
+/* Large image + smaller one dropped lower: an off-grid, staggered pair */
+.project-chapter__stagger {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  gap: clamp(1.5rem, 3vw, 3.25rem);
+  align-items: start;
+}
+
+.project-chapter__stagger > :last-child {
+  margin-top: clamp(4rem, 14vw, 14rem);
+}
+
+.project-chapter__stagger--reverse {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.55fr);
+}
+
+.project-chapter__stagger--reverse > :first-child {
+  margin-top: clamp(4rem, 14vw, 14rem);
+}
+
+.project-chapter__stagger--reverse > :last-child {
+  margin-top: 0;
+}
+
+/* Edge-to-edge image between chapters */
+.project-breath {
+  margin: 0 0 clamp(6rem, 11vw, 10rem);
+}
+
+.project-breath figcaption {
+  width: min(88%, 1560px);
+  margin: 0.9rem auto 0;
+}
+
+.project-breath--finale {
+  margin-top: clamp(6rem, 11vw, 10rem);
+}
+
+.project-breath--finale img {
+  height: min(92vh, 62vw);
+  object-fit: cover;
+}
+
+@media (max-width: 900px) {
+  .project-chapter,
+  .project-chapter--flip {
+    grid-template-columns: 1fr;
+    width: 90%;
+    gap: 2rem;
+    margin: 5rem auto;
+  }
+
+  .project-chapter--flip .project-chapter__text {
+    order: 0;
+  }
+
+  .project-chapter__text {
+    position: static;
+  }
+
+  .project-chapter__pair--inset {
+    width: 100%;
+  }
+
+  .project-chapter__stagger,
+  .project-chapter__stagger--reverse {
+    grid-template-columns: 1fr;
+    gap: 2rem;
+  }
+
+  .project-chapter__stagger > :first-child,
+  .project-chapter__stagger > :last-child {
+    margin-top: 0;
+  }
+
+  .project-breath {
+    margin-bottom: 5rem;
+  }
+
+  .project-breath--finale img {
+    height: auto;
+  }
 }
 
 .project-gallery--main-views .project-gallery__image img {
