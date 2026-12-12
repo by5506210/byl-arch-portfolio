@@ -1595,13 +1595,7 @@ body.portfolio-transition-active .slideshow__scroll-hint {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: clamp(1.25rem, 2.6vw, 2.75rem);
-  align-items: end;
-}
-
-/* Smaller, inset pair — plans under the axonometrics */
-.project-chapter__pair--inset {
-  width: 78%;
-  margin-left: auto;
+  align-items: start;
 }
 
 /* Large image + smaller one dropped lower: an off-grid, staggered pair */
@@ -1662,10 +1656,6 @@ body.portfolio-transition-active .slideshow__scroll-hint {
 
   .project-chapter__text {
     position: static;
-  }
-
-  .project-chapter__pair--inset {
-    width: 100%;
   }
 
   .project-chapter__stagger,
