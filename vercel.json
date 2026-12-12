@@ -1,4 +1,11 @@
 {
+  "redirects": [
+    {
+      "source": "/pages/framing-the-lake.html",
+      "destination": "/pages/college-library-redesign.html",
+      "permanent": true
+    }
+  ],
   "headers": [
     {
       "source": "/assets/(.*)",
