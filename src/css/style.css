@@ -1485,12 +1485,6 @@ body.portfolio-transition-active .slideshow__scroll-hint {
   margin: 0;
 }
 
-/* Wide floor-plan strips stacked like a drawing set, capped so they stay readable but not huge */
-.project-gallery--plans .project-gallery__image {
-  width: min(85%, 1240px);
-  margin-bottom: clamp(1.5rem, 3vw, 3rem);
-}
-
 /* ============================================
    PROJECT CHAPTERS — story-paced layout
    Sticky numbered text beside staggered images, alternating sides,
@@ -1596,6 +1590,11 @@ body.portfolio-transition-active .slideshow__scroll-hint {
   color: var(--dark-gray);
 }
 
+/* Stacked floor plans beside sticky chapter text: a tighter rhythm than photos */
+.project-chapter__media--plans {
+  gap: clamp(1.75rem, 3.2vw, 3rem);
+}
+
 /* Two images side by side */
 .project-chapter__pair {
   display: grid;
@@ -1612,7 +1611,7 @@ body.portfolio-transition-active .slideshow__scroll-hint {
   align-items: start;
 }
 
-.project-chapter__stagger > :last-child {
+.project-page .project-chapter__stagger > :last-child {
   margin-top: clamp(4rem, 14vw, 14rem);
 }
 
@@ -1620,11 +1619,11 @@ body.portfolio-transition-active .slideshow__scroll-hint {
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.55fr);
 }
 
-.project-chapter__stagger--reverse > :first-child {
+.project-page .project-chapter__stagger--reverse > :first-child {
   margin-top: clamp(4rem, 14vw, 14rem);
 }
 
-.project-chapter__stagger--reverse > :last-child {
+.project-page .project-chapter__stagger--reverse > :last-child {
   margin-top: 0;
 }
 
@@ -1670,8 +1669,8 @@ body.portfolio-transition-active .slideshow__scroll-hint {
     gap: 2rem;
   }
 
-  .project-chapter__stagger > :first-child,
-  .project-chapter__stagger > :last-child {
+  .project-page .project-chapter__stagger > :first-child,
+  .project-page .project-chapter__stagger > :last-child {
     margin-top: 0;
   }
 
@@ -6521,10 +6520,6 @@ body:has(.contact-page) {
   /* An odd last image in the two-column mobile trio spans the row instead of sitting alone */
   .project-gallery--trio > .project-gallery__image:last-child:nth-child(odd) {
     grid-column: 1 / -1;
-  }
-
-  .project-gallery--plans .project-gallery__image {
-    width: 95%;
   }
 
   .project-single img {
