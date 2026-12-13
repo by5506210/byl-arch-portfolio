@@ -1673,6 +1673,16 @@ body.portfolio-transition-active .slideshow__scroll-hint {
   object-fit: cover;
 }
 
+/* Wide section drawing: on phones, trim the neighbours at the sides so the house itself reads larger.
+   2:1 shows about the middle 73% of the 2.74:1 drawing; 65% keeps the house (about 32% to 77% across) centred */
+@media (max-width: 600px) {
+  .project-breath--section img {
+    aspect-ratio: 2 / 1;
+    object-fit: cover;
+    object-position: 65% 50%;
+  }
+}
+
 /* Ambient looping video between chapters: edge to edge like the stills, the whole frame always in view,
    and the same wipe-in reveal */
 .project-breath__video {
