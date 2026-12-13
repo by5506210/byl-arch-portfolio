@@ -25,8 +25,8 @@
 
   --font-primary: 'BradfordMonoLL', 'Courier Prime', 'Courier New', Courier, monospace;
   /* Big project titles only; everything else stays in the mono above */
-  --font-title: 'Instrument Serif', 'Shippori Mincho', Georgia, 'Times New Roman', serif;
-  --font-title-ja: 'Shippori Mincho', 'Hiragino Mincho ProN', 'Yu Mincho', serif;
+  --font-title: 'Inter Tight', 'Noto Sans JP', 'Inter', 'Helvetica Neue', Arial, sans-serif;
+  --font-title-ja: 'Noto Sans JP', 'Hiragino Sans', 'Yu Gothic', sans-serif;
 }
 
 html {
@@ -1366,20 +1366,28 @@ body.portfolio-transition-active .slideshow__scroll-hint {
 
 .project-hero__title {
   font-family: var(--font-title);
-  font-size: clamp(2.3rem, 6.4vw, 5.5rem);
-  font-weight: 400;
+  font-size: clamp(2rem, 5.2vw, 4.5rem);
+  font-weight: 200;
   line-height: 1.12;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.03em;
   text-wrap: balance;
   color: var(--white);
   overflow: hidden;
 }
 
-/* Japanese in a title: a mincho matched to the serif, set a touch smaller so it sits at the same height */
+/* Japanese in a title: a matching gothic, set a touch smaller so it sits at the same height */
 .project-hero__title [lang="ja"] {
   font-family: var(--font-title-ja);
-  font-size: 0.8em;
-  letter-spacing: 0.02em;
+  font-size: 0.86em;
+  letter-spacing: 0;
+}
+
+/* ExtraLight gets spindly at phone sizes: one step heavier there */
+@media (max-width: 600px) {
+  .project-hero__title {
+    font-weight: 300;
+    letter-spacing: -0.02em;
+  }
 }
 
 .project-hero__title span {
@@ -1805,10 +1813,10 @@ body.portfolio-transition-active .slideshow__scroll-hint {
 
 .coming-soon-page__title {
   font-family: var(--font-title);
-  font-size: clamp(2.6rem, 5.2vw, 4.6rem);
-  font-weight: 400;
+  font-size: clamp(2.2rem, 4.4vw, 3.9rem);
+  font-weight: 200;
   line-height: 1.08;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.03em;
   color: var(--text-primary);
 }
 
@@ -5602,12 +5610,12 @@ body:has(.contact-page) {
 
 .project-details__title {
   font-family: var(--font-title);
-  font-size: clamp(2rem, 3.3vw, 2.9rem);
-  font-weight: 400;
-  line-height: 1.08;
+  font-size: clamp(1.75rem, 2.8vw, 2.5rem);
+  font-weight: 300;
+  line-height: 1.1;
   color: var(--text-primary);
   margin-bottom: 2rem;
-  letter-spacing: -0.005em;
+  letter-spacing: -0.025em;
 }
 
 .project-details__meta {
@@ -5655,7 +5663,7 @@ body:has(.contact-page) {
   display: block;
   margin-top: 0.4rem;
   font-family: var(--font-title-ja);
-  font-size: 0.45em;
+  font-size: 0.5em;
   letter-spacing: 0.2em;
   color: var(--dark-gray);
 }
