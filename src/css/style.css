@@ -1646,6 +1646,23 @@ body.portfolio-transition-active .slideshow__scroll-hint {
   object-fit: cover;
 }
 
+/* Ambient looping video between chapters: edge to edge like the stills, the whole frame always in view,
+   and the same wipe-in reveal */
+.project-breath__video {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  max-height: 94vh;
+  object-fit: contain;
+  clip-path: inset(0 100% 0 0);
+  transition: clip-path 0.8s cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.project-gallery__image.is-revealed .project-breath__video {
+  clip-path: inset(0 0 0 0);
+}
+
 @media (max-width: 900px) {
   .project-chapter,
   .project-chapter--flip {

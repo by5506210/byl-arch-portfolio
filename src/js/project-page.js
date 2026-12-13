@@ -70,6 +70,78 @@ function initGalleryReveals() {
   });
 }
 
+// Ambient autoplay videos (video[data-autoplay]: muted, looping). The source (data-src, or
+// data-src-mobile on small screens) is attached only as the video nears the viewport, it plays
+// only while on screen, and reduced-motion visitors get the poster with controls instead.
+function initAutoplayVideos(rootContainer) {
+  var root = rootContainer || document;
+  var videos = Array.prototype.slice.call(root.querySelectorAll('video[data-autoplay]'));
+  if (!videos.length) return;
+
+  var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var small = window.matchMedia && window.matchMedia('(max-width: 900px)').matches;
+
+  function attach(v) {
+    if (v.getAttribute('src')) return;
+    var src = (small && v.getAttribute('data-src-mobile')) || v.getAttribute('data-src');
+    if (!src) return;
+    v.muted = true;
+    v.setAttribute('src', src);
+  }
+
+  function play(v) {
+    attach(v);
+    v.muted = true;
+    var p = v.play();
+    if (p && typeof p.catch === 'function') p.catch(function () {});
+  }
+
+  if (reduceMotion) {
+    videos.forEach(function (v) {
+      v.loop = false;
+      v.controls = true;
+      attach(v);
+    });
+    return;
+  }
+
+  if (typeof IntersectionObserver === 'undefined') {
+    videos.forEach(play);
+    return;
+  }
+
+  var loader = new IntersectionObserver(function (entries) {
+    entries.forEach(function (entry) {
+      if (!entry.isIntersecting) return;
+      entry.target.preload = 'auto';
+      attach(entry.target);
+      loader.unobserve(entry.target);
+    });
+  }, { rootMargin: '100% 0px' });
+
+  var player = new IntersectionObserver(function (entries) {
+    entries.forEach(function (entry) {
+      var v = entry.target;
+      if (entry.isIntersecting) play(v);
+      else if (!v.paused) v.pause();
+    });
+  }, { threshold: 0.15 });
+
+  videos.forEach(function (v) {
+    v.muted = true;
+    loader.observe(v);
+    player.observe(v);
+  });
+
+  registerProjectPageCleanup(function () {
+    loader.disconnect();
+    player.disconnect();
+    videos.forEach(function (v) {
+      try { v.pause(); } catch (e) {}
+    });
+  });
+}
+
 // Parallax hero image
 function initParallaxHero() {
   if (window.innerWidth <= 768) return;
@@ -4340,6 +4412,7 @@ function initProjectPage(rootContainer) {
   initProjectsAtlas();
   initProjectsIndexPreview();
   initGalleryReveals();
+  initAutoplayVideos(rootContainer);
   initParallaxHero();
   initNavBar(rootContainer);
   initMemoryPhoto();
