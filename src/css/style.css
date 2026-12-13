@@ -1528,6 +1528,12 @@ body.portfolio-transition-active .slideshow__scroll-hint {
   grid-template-columns: minmax(0, 1fr) minmax(220px, 0.34fr);
 }
 
+/* The first chapter right under the drawing + description block: that block already ends in
+   generous padding, so the full chapter margin on top of it leaves too big a gap */
+.project-details + .project-chapter {
+  margin-top: clamp(2rem, 4vw, 4rem);
+}
+
 .project-chapter--flip .project-chapter__text {
   order: 2;
 }
