@@ -24,6 +24,9 @@
   --white: #ffffff;
 
   --font-primary: 'BradfordMonoLL', 'Courier Prime', 'Courier New', Courier, monospace;
+  /* Big project titles only; everything else stays in the mono above */
+  --font-title: 'Instrument Serif', 'Shippori Mincho', Georgia, 'Times New Roman', serif;
+  --font-title-ja: 'Shippori Mincho', 'Hiragino Mincho ProN', 'Yu Mincho', serif;
 }
 
 html {
@@ -1362,11 +1365,21 @@ body.portfolio-transition-active .slideshow__scroll-hint {
 }
 
 .project-hero__title {
-  font-family: var(--font-primary);
-  font-size: clamp(2rem, 5vw, 4rem);
-  font-weight: 300;
+  font-family: var(--font-title);
+  font-size: clamp(2.3rem, 6.4vw, 5.5rem);
+  font-weight: 400;
+  line-height: 1.12;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
   color: var(--white);
   overflow: hidden;
+}
+
+/* Japanese in a title: a mincho matched to the serif, set a touch smaller so it sits at the same height */
+.project-hero__title [lang="ja"] {
+  font-family: var(--font-title-ja);
+  font-size: 0.8em;
+  letter-spacing: 0.02em;
 }
 
 .project-hero__title span {
@@ -1791,9 +1804,11 @@ body.portfolio-transition-active .slideshow__scroll-hint {
 }
 
 .coming-soon-page__title {
-  font-family: var(--font-primary);
-  font-size: clamp(2rem, 4vw, 3.5rem);
-  font-weight: 700;
+  font-family: var(--font-title);
+  font-size: clamp(2.6rem, 5.2vw, 4.6rem);
+  font-weight: 400;
+  line-height: 1.08;
+  letter-spacing: -0.01em;
   color: var(--text-primary);
 }
 
@@ -5586,12 +5601,13 @@ body:has(.contact-page) {
 }
 
 .project-details__title {
-  font-family: var(--font-primary);
-  font-size: clamp(1.5rem, 2.5vw, 2.2rem);
-  font-weight: 300;
+  font-family: var(--font-title);
+  font-size: clamp(2rem, 3.3vw, 2.9rem);
+  font-weight: 400;
+  line-height: 1.08;
   color: var(--text-primary);
   margin-bottom: 2rem;
-  letter-spacing: 0;
+  letter-spacing: -0.005em;
 }
 
 .project-details__meta {
@@ -5638,7 +5654,8 @@ body:has(.contact-page) {
 .project-details__title-native {
   display: block;
   margin-top: 0.4rem;
-  font-size: 0.55em;
+  font-family: var(--font-title-ja);
+  font-size: 0.45em;
   letter-spacing: 0.2em;
   color: var(--dark-gray);
 }
