@@ -1506,6 +1506,36 @@ body.portfolio-transition-active .slideshow__scroll-hint {
   margin: 0;
 }
 
+/* One drawing on its own row, at the same width as the duet and trio rows; --solo-small for a square plan beneath it */
+.project-gallery--solo {
+  width: 85%;
+  margin: 0 auto;
+  padding: 2.5rem 0;
+}
+
+.project-gallery--solo .project-gallery__image {
+  width: 100%;
+  margin: 0;
+}
+
+.project-gallery--solo-small {
+  width: min(34%, 520px);
+  padding-top: 0;
+}
+
+@media (max-width: 768px) {
+  .project-gallery--solo.project-gallery--solo-small { width: 62%; }
+}
+
+/* Wide section on phones: trim the empty ground at both ends (2.4:1 of the 3.1:1 drawing keeps the building, 13% to 89% across, whole) */
+@media (max-width: 600px) {
+  .project-gallery--section img {
+    aspect-ratio: 2.4 / 1;
+    object-fit: cover;
+    object-position: 51% 50%;
+  }
+}
+
 /* ============================================
    PROJECT CHAPTERS — story-paced layout
    Sticky numbered text beside staggered images, alternating sides,
@@ -6562,7 +6592,8 @@ body:has(.contact-page) {
   }
 
   .project-gallery--duet,
-  .project-gallery--trio {
+  .project-gallery--trio,
+  .project-gallery--solo {
     width: 95%;
     gap: 1rem;
   }
