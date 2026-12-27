@@ -20,6 +20,7 @@ $mime = @{
   '.png'  = 'image/png'
   '.gif'  = 'image/gif'
   '.svg'  = 'image/svg+xml'
+  '.pdf'  = 'application/pdf'
   '.mp4'  = 'video/mp4'
   '.webm' = 'video/webm'
   '.woff' = 'font/woff'

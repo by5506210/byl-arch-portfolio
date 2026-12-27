@@ -1537,6 +1537,141 @@ body.portfolio-transition-active .slideshow__scroll-hint {
 }
 
 /* ============================================
+   DRAWING-LED PROJECT PAGE (The Fold)
+   Same section headers and gallery rows as The Clearing, with every drawing on its own wide row,
+   whole, and linked to its full-size file.
+   ============================================ */
+.project-page--drawings .project-section {
+  margin-top: clamp(4.5rem, 9vw, 8.5rem);
+}
+
+.project-page--drawings .project-section--first {
+  margin-top: clamp(3rem, 5vw, 5rem);
+}
+
+.project-section--first + .project-details--heroic-drawing {
+  padding: 1rem 8% 2rem;
+  align-items: start;
+}
+
+.project-page--drawings .project-details__description + .project-details__description {
+  margin-top: 1.1rem;
+}
+
+.project-page--drawings .project-section__sublabel {
+  max-width: 46rem;
+  text-wrap: balance;
+}
+
+/* The drawings are exported on white: multiply drops the white into the page paper.
+   The paper colour sits on the link itself because a content-visibility parent isolates blending. */
+.project-drawing__link {
+  display: block;
+  background: var(--concrete);
+  isolation: isolate;
+}
+
+.project-drawing__link img {
+  mix-blend-mode: multiply;
+}
+
+/* Legends and heat maps are colour-coded, so skip the muted-until-hover treatment photos get */
+.project-page--drawings .project-drawing__link img {
+  filter: none;
+}
+
+/* Every image here has its size set, so the true page height is known up front */
+.project-page--drawings .project-gallery,
+.project-page--drawings .project-details {
+  content-visibility: visible;
+  contain-intrinsic-size: none;
+}
+
+.project-drawing__link:focus-visible {
+  outline: 1px solid var(--text-primary);
+  outline-offset: 6px;
+}
+
+/* The triangle-rule sheet repeats the three views shown right above it: show its plan and chart here,
+   the whole sheet opens from the link */
+.project-drawing--lower-half img {
+  aspect-ratio: 2540 / 1050;
+  object-fit: cover;
+  object-position: 50% 100%;
+}
+
+/* Beside a 5:3 view: same frame, so the two captions line up */
+.project-drawing--five-three img {
+  aspect-ratio: 5 / 3;
+  object-fit: contain;
+}
+
+.project-page--drawings figure {
+  margin: 0;
+}
+
+.project-page--drawings figcaption {
+  margin-top: 0.75rem;
+  font-family: var(--font-primary);
+  font-size: 0.62rem;
+  line-height: 1.6;
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+  color: var(--dark-gray);
+}
+
+.project-page--drawings .project-gallery--duet {
+  align-items: start;
+}
+
+/* The shared reveal adds 0.12s for every image already shown, which on a page this long leaves the last
+   drawings blank for seconds. Stagger within a row only. */
+.project-page--drawings .project-gallery__image,
+.project-page--drawings .project-gallery__image img {
+  transition-delay: 0s !important;
+}
+
+.project-page--drawings .project-gallery__image:nth-child(2) img {
+  transition-delay: 0.12s !important;
+}
+
+.project-page--drawings .project-gallery__image:nth-child(3) img {
+  transition-delay: 0.24s !important;
+}
+
+.project-page--drawings .project-coda {
+  margin-top: clamp(3rem, 5vw, 5rem);
+  margin-bottom: 2rem;
+  padding-top: 0;
+}
+
+.project-page--drawings .project-coda__caption {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem 2rem;
+  flex-wrap: wrap;
+}
+
+.project-coda__link {
+  padding-bottom: 0.2rem;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.3);
+  color: var(--text-primary);
+}
+
+@media (max-width: 768px) {
+  .project-section--first + .project-details--heroic-drawing {
+    padding: 0 6% 1rem;
+  }
+
+  /* A sequence keeps its order in one column */
+  .project-gallery--trio.project-gallery--sequence {
+    grid-template-columns: 1fr;
+    gap: 2rem;
+  }
+}
+
+/* ============================================
    PROJECT CHAPTERS — story-paced layout
    Sticky numbered text beside staggered images, alternating sides,
    with edge-to-edge "breath" images between chapters.

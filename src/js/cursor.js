@@ -560,8 +560,9 @@
     }
 
     // The about-page portrait is a full-image link; snapping a box over it looks
-    // wrong, so give it the same soft circle as slideshow image hovers.
-    if (target.closest('.about__photo-link')) {
+    // wrong, so give it the same soft circle as slideshow image hovers. Same for the
+    // full-width drawings on project pages.
+    if (target.closest('.about__photo-link, .project-drawing__link')) {
       setHoverImageState();
       return;
     }
