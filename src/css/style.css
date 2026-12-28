@@ -1650,12 +1650,6 @@ body.portfolio-transition-active .slideshow__scroll-hint {
   flex-wrap: wrap;
 }
 
-.project-coda__link {
-  padding-bottom: 0.2rem;
-  border-bottom: 1px solid rgba(0, 0, 0, 0.3);
-  color: var(--text-primary);
-}
-
 @media (max-width: 768px) {
   .project-page--drawings .project-gallery--descent {
     grid-template-columns: 1fr;
