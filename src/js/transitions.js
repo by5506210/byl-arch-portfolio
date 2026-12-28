@@ -128,15 +128,22 @@
     } catch (err) {}
   }
 
+  // Where the zoomed picture sits: full bleed, or whole and in place on upright screens
+  function zoomLanding(state) {
+    if (state && state.landing) return state.landing;
+    return { left: 0, top: 0, width: window.innerWidth, height: window.innerHeight, whole: false };
+  }
+
   function ensureHelixClone(state) {
     if (!state || !state.src) return null;
+    var landing = zoomLanding(state);
 
     if (state.cloneEl && state.cloneEl.parentNode) {
       gsap.set(state.cloneEl, {
-        left: 0,
-        top: 0,
-        width: window.innerWidth,
-        height: window.innerHeight,
+        left: landing.left,
+        top: landing.top,
+        width: landing.width,
+        height: landing.height,
         borderRadius: 0,
         opacity: 1
       });
@@ -154,14 +161,18 @@
     clone.src = state.src;
     clone.alt = state.alt || '';
     clone.style.position = 'fixed';
-    clone.style.left = '0px';
-    clone.style.top = '0px';
-    clone.style.width = window.innerWidth + 'px';
-    clone.style.height = window.innerHeight + 'px';
+    clone.style.left = landing.left + 'px';
+    clone.style.top = landing.top + 'px';
+    clone.style.width = landing.width + 'px';
+    clone.style.height = landing.height + 'px';
     clone.style.objectFit = 'cover';
     clone.style.borderRadius = '0px';
     clone.style.zIndex = '12001';
     clone.style.pointerEvents = 'none';
+    if (landing.whole) {
+      layer.style.top = '42px';
+      layer.style.background = DEFAULT_PAGE_BG;
+    }
 
     layer.appendChild(clone);
     document.body.appendChild(layer);
@@ -279,18 +290,33 @@
 
     return waitForIncomingVisual(container).then(function () {
       return new Promise(function (resolve) {
-        gsap.timeline({
+        var arrival = gsap.timeline({
           onComplete: function () {
             clearHelixZoomState(visualState);
             helixZoomState = null;
             resolve();
           }
-        })
-          .to(visualState.cloneEl, {
-            opacity: 0,
-            duration: 0.5,
+        });
+        var whole = zoomLanding(visualState).whole;
+        var hero = whole && container.querySelector('.project-hero img, .project-single img');
+        var rect = hero && hero.getBoundingClientRect();
+        // Settle onto the picture's real place if the page puts it a little higher or lower
+        if (rect && rect.width && Math.abs(rect.top) < window.innerHeight) {
+          var off = Math.abs(rect.top - zoomLanding(visualState).top) + Math.abs(rect.height - zoomLanding(visualState).height);
+          arrival.to(visualState.cloneEl, {
+            left: rect.left,
+            top: rect.top,
+            width: rect.width,
+            height: rect.height,
+            duration: off > 1 ? 0.26 : 0,
             ease: 'power2.out'
           }, 0);
+        }
+        arrival.to(whole ? visualState.layerEl : visualState.cloneEl, {
+          opacity: 0,
+          duration: 0.5,
+          ease: 'power2.out'
+        }, '>');
       });
     });
   }
@@ -436,6 +462,11 @@
 
       beforeEnter: function (data) {
         var nextNamespace = data.next && data.next.namespace ? data.next.namespace : '';
+        // Barba keeps the old page in the layout until the new one has faded in, which would hold the
+        // project page one screen too low under the zoomed picture. It is already invisible: drop it now.
+        if (helixZoomState && data.current && data.current.container) {
+          data.current.container.style.display = 'none';
+        }
         window.scrollTo(0, 0);
         document.body.style.background = getPageBackground(nextNamespace);
         window.bylProjectsHelixDeferReady = nextNamespace === 'projects';

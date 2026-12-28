@@ -144,7 +144,8 @@ function initAutoplayVideos(rootContainer) {
 
 // Parallax hero image
 function initParallaxHero() {
-  if (window.innerWidth <= 768) return;
+  // Upright screens show the picture whole, with the title under it, so it stays put
+  if (window.innerWidth <= 768 || window.matchMedia('(max-aspect-ratio: 1/1)').matches) return;
   var heroImg = document.querySelector('.project-hero img');
   if (!heroImg) return;
 
@@ -970,7 +971,12 @@ function initProjectsAtlas() {
     var thumbImg = thumb && thumb.querySelector('img');
     if (!thumb || !thumbImg || typeof gsap === 'undefined') return false;
 
-    if (evt) evt.preventDefault();
+    if (evt) {
+      evt.preventDefault();
+      // Barba also listens for link clicks. Left alone it starts loading the page during the zoom,
+      // and the call at the end of the zoom then forces a full reload halfway through the fade.
+      evt.stopPropagation();
+    }
     helixNavigationInProgress = true;
 
     var rect = thumb.getBoundingClientRect();
@@ -978,6 +984,7 @@ function initProjectsAtlas() {
     if (!src) return false;
     var alt = thumbImg.alt || node.dataset.title || '';
     var absoluteHref = resolveAbsoluteHref(href);
+    var landing = window.bylZoomLanding(href, thumbImg.dataset.transitionSize);
     var payload = {
       active: true,
       source: 'projects-helix',
@@ -985,6 +992,7 @@ function initProjectsAtlas() {
       path: resolvePathname(absoluteHref),
       src: src,
       alt: alt,
+      landing: landing,
       timestamp: Date.now()
     };
 
@@ -1009,6 +1017,14 @@ function initProjectsAtlas() {
     clone.style.willChange = 'left, top, width, height, opacity, border-radius';
     clone.style.zIndex = '12001';
 
+    if (landing.whole) {
+      // The thumbnail is already on screen: keep it underneath while the large file arrives,
+      // and let the page paper come up behind the picture, below the navigation.
+      clone.style.background = 'url("' + (thumbImg.currentSrc || thumbImg.src) + '") center / cover no-repeat';
+      layer.style.top = '42px';
+      layer.style.background = 'rgba(244, 242, 236, 0)';
+    }
+
     layer.appendChild(clone);
     document.body.appendChild(layer);
 
@@ -1020,15 +1036,21 @@ function initProjectsAtlas() {
       path: payload.path,
       src: payload.src,
       alt: payload.alt,
+      landing: payload.landing,
       timestamp: payload.timestamp
     });
+
+    // Fetch the page during the zoom, so it is ready when the picture lands
+    if (href.indexOf('aphelion-field') === -1 && window.barba && typeof window.barba.prefetch === 'function') {
+      window.barba.prefetch(absoluteHref);
+    }
 
     function continueNavigation() {
       try {
         // aphelion-field hard-loads so its field scripts always run
         if (href && href.indexOf('aphelion-field') === -1 &&
             window.barba && typeof window.barba.go === 'function') {
-          window.barba.go(href);
+          window.barba.go(absoluteHref);
           return;
         }
         window.location.href = href;
@@ -1043,24 +1065,27 @@ function initProjectsAtlas() {
       }
     }
 
-    gsap.timeline({
+    var zoom = gsap.timeline({
       defaults: { overwrite: true },
       onComplete: continueNavigation
     })
       .to(clone, {
-        left: 0,
-        top: 0,
-        width: window.innerWidth,
-        height: window.innerHeight,
+        left: landing.left,
+        top: landing.top,
+        width: landing.width,
+        height: landing.height,
         borderRadius: 0,
         duration: 0.58,
         ease: 'power3.inOut'
       }, 0)
       .to(stage, {
-        opacity: 0.25,
+        opacity: landing.whole ? 0 : 0.25,
         duration: 0.38,
         ease: 'power2.out'
       }, 0.02);
+    if (landing.whole) {
+      zoom.to(layer, { backgroundColor: 'rgba(244, 242, 236, 1)', duration: 0.45, ease: 'power1.inOut' }, 0.05);
+    }
 
     return true;
   }
@@ -3790,14 +3815,13 @@ function initProjectsAtlas() {
       if (isTouchNavigationClick() || helix.classList.contains('projects-helix--webgl-thumbs')) {
         if (suppressNextCoarseClickNode === node) {
           evt.preventDefault();
+          evt.stopPropagation();
           suppressNextCoarseClickNode = null;
           return;
         }
         if (selectedNode !== node) {
-          evt.preventDefault();
           touchSelectedNode = node;
           activateSelection(node);
-          return;
         }
       }
       beginHelixThumbNavigation(node, evt);
@@ -4402,6 +4426,575 @@ function initEdenSequence() {
 }
 
 // Initialize all features
+// Where a project picture lands when it is opened from the spiral or the slideshow.
+// Wide screens: full bleed. Upright screens: the whole picture across the full width, in the
+// exact spot it holds on the project page, so nothing is cropped and nothing jumps.
+window.bylZoomLanding = function (href, size) {
+  var vw = window.innerWidth;
+  var vh = window.innerHeight;
+  var full = { left: 0, top: 0, width: vw, height: vh, whole: false };
+  var dims = String(size || '').split('x');
+  var w = parseFloat(dims[0]);
+  var h = parseFloat(dims[1]);
+  if (!w || !h || !window.matchMedia('(max-aspect-ratio: 1/1)').matches) return full;
+
+  var bar = 42;
+  var height = vw * h / w;
+  // Poster pages hold one centred picture; every other page opens with the picture under the bar.
+  if (/(modulor|act-before-it-burns|marty-supreme)\.html/.test(href || '')) {
+    return { left: 0, top: (vh - height) / 2, width: vw, height: height, whole: true };
+  }
+  return { left: 0, top: bar, width: vw, height: Math.min(height, vh - bar - 144), whole: true };
+};
+
+// Drawing strip — a row of drawings you swipe, scroll or step through
+function initDrawingStrips(rootContainer) {
+  var scope = rootContainer && rootContainer.querySelectorAll ? rootContainer : document;
+  Array.prototype.forEach.call(scope.querySelectorAll('[data-drawing-strip]'), function (strip) {
+    var track = strip.querySelector('.drawing-strip__track');
+    var frames = Array.prototype.slice.call(strip.querySelectorAll('.drawing-strip__frame'));
+    var prev = strip.querySelector('[data-strip-prev]');
+    var next = strip.querySelector('[data-strip-next]');
+    var count = strip.querySelector('.drawing-strip__count');
+    if (!track || !frames.length) return;
+    var current = 0;
+    var frame = null;
+
+    function centreOf(el) { return el.offsetLeft + el.offsetWidth / 2; }
+
+    function update() {
+      frame = null;
+      var middle = track.scrollLeft + track.clientWidth / 2;
+      var best = Infinity;
+      frames.forEach(function (el, i) {
+        var d = Math.abs(centreOf(el) - middle);
+        if (d < best) { best = d; current = i; }
+      });
+      if (count) count.textContent = (current + 1) + ' / ' + frames.length;
+      if (prev) prev.disabled = current === 0;
+      if (next) next.disabled = current === frames.length - 1;
+    }
+
+    function onScroll() {
+      if (!frame) frame = requestAnimationFrame(update);
+    }
+
+    function go(i) {
+      var el = frames[Math.max(0, Math.min(frames.length - 1, i))];
+      var calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      track.scrollTo({ left: centreOf(el) - track.clientWidth / 2, behavior: calm ? 'auto' : 'smooth' });
+    }
+
+    function onPrev() { go(current - 1); }
+    function onNext() { go(current + 1); }
+
+    track.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    if (prev) prev.addEventListener('click', onPrev);
+    if (next) next.addEventListener('click', onNext);
+    update();
+
+    registerProjectPageCleanup(function () {
+      window.removeEventListener('resize', onScroll);
+      if (frame) cancelAnimationFrame(frame);
+    });
+  });
+}
+
+// Drawing viewer — a drawing opens over the page instead of in a new tab. Pinch, double-tap,
+// click or scroll to zoom, drag to move, swipe or use the arrows for the next drawing.
+(function () {
+  if (window.__bylDrawingViewer) return;
+  window.__bylDrawingViewer = true;
+
+  var root, stage, img, titleEl, countEl, hintEl, prevBtn, nextBtn, closeBtn;
+  var items = [];
+  var index = 0;
+  var isOpen = false;
+  var opener = null;
+  var token = 0;
+  var bigLoaded = false;
+  var skipPop = false;
+  var fitW = 0, fitH = 0, stageW = 0, stageH = 0, maxScale = 6;
+  var x = 0, y = 0, s = 1;
+  var anim = null;
+  var hintTimer = null;
+  var pointers = {};
+  var gesture = null;
+  var lastTap = null;
+
+  function isPhone() {
+    return window.matchMedia('(max-width: 768px) and (max-aspect-ratio: 1/1)').matches;
+  }
+
+  function button(cls, label, text) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'drawing-viewer__button ' + cls;
+    b.setAttribute('aria-label', label);
+    b.textContent = text;
+    return b;
+  }
+
+  function build() {
+    if (root) return;
+    root = document.createElement('div');
+    root.className = 'drawing-viewer';
+    root.setAttribute('role', 'dialog');
+    root.setAttribute('aria-modal', 'true');
+    root.setAttribute('aria-label', 'Drawing viewer');
+
+    stage = document.createElement('div');
+    stage.className = 'drawing-viewer__stage';
+    root.appendChild(stage);
+
+    var top = document.createElement('div');
+    top.className = 'drawing-viewer__bar drawing-viewer__bar--top';
+    titleEl = document.createElement('span');
+    titleEl.className = 'drawing-viewer__title';
+    titleEl.setAttribute('aria-live', 'polite');
+    closeBtn = button('drawing-viewer__close', 'Close drawing', 'Close');
+    top.appendChild(titleEl);
+    top.appendChild(closeBtn);
+    root.appendChild(top);
+
+    var bottom = document.createElement('div');
+    bottom.className = 'drawing-viewer__bar drawing-viewer__bar--bottom';
+    prevBtn = button('drawing-viewer__prev', 'Previous drawing', '\u2190');
+    nextBtn = button('drawing-viewer__next', 'Next drawing', '\u2192');
+    countEl = document.createElement('span');
+    countEl.className = 'drawing-viewer__count';
+    hintEl = document.createElement('span');
+    hintEl.className = 'drawing-viewer__hint';
+    bottom.appendChild(countEl);
+    bottom.appendChild(hintEl);
+    var steps = document.createElement('span');
+    steps.className = 'drawing-viewer__steps';
+    steps.appendChild(prevBtn);
+    steps.appendChild(nextBtn);
+    bottom.appendChild(steps);
+    root.appendChild(bottom);
+
+    closeBtn.addEventListener('click', function () { close(); });
+    prevBtn.addEventListener('click', function () { step(-1); });
+    nextBtn.addEventListener('click', function () { step(1); });
+    stage.addEventListener('pointerdown', onDown);
+    stage.addEventListener('pointermove', onMove);
+    stage.addEventListener('pointerup', onUp);
+    stage.addEventListener('pointercancel', onUp);
+    stage.addEventListener('wheel', onWheel, { passive: false });
+    stage.addEventListener('dragstart', function (e) { e.preventDefault(); });
+    root.addEventListener('gesturestart', function (e) { e.preventDefault(); });
+  }
+
+  function collect(link) {
+    var scope = link.closest('[data-barba="container"]') || document;
+    return Array.prototype.map.call(scope.querySelectorAll('.project-drawing__link'), function (a) {
+      var figure = a.closest('figure');
+      var cap = figure && figure.querySelector('figcaption');
+      var inline = a.querySelector('img');
+      return {
+        link: a,
+        inline: inline,
+        title: (a.dataset.title || (cap ? cap.textContent : '') || '').replace(/\s+/g, ' ').trim(),
+        alt: inline ? inline.alt : '',
+        full: a.href,
+        size: a.dataset.size || '',
+        phone: a.dataset.phone || '',
+        phoneSize: a.dataset.phoneSize || ''
+      };
+    });
+  }
+
+  function measure() {
+    stageW = stage.clientWidth;
+    stageH = stage.clientHeight;
+    var item = items[index];
+    var usePhone = isPhone() && item.phone;
+    var dims = (usePhone ? item.phoneSize : item.size).split('x');
+    var ratio = (parseFloat(dims[0]) || 3) / (parseFloat(dims[1]) || 2);
+    // A tall phone sheet fills the width and scrolls; everything else is shown whole.
+    fitW = usePhone ? stageW : Math.min(stageW, stageH * ratio);
+    fitH = fitW / ratio;
+    maxScale = Math.max(3, Math.min(8, 4200 / fitW));
+  }
+
+  function clampAxis(value, size, room) {
+    if (size <= room) return (room - size) / 2;
+    return Math.min(0, Math.max(room - size, value));
+  }
+
+  function clampView() {
+    x = clampAxis(x, fitW * s, stageW);
+    y = clampAxis(y, fitH * s, stageH);
+  }
+
+  // Real width and height rather than a CSS scale, so linework stays sharp at every zoom
+  function paint() {
+    if (!img) return;
+    img.style.width = (fitW * s) + 'px';
+    img.style.height = (fitH * s) + 'px';
+    img.style.transform = 'translate3d(' + x + 'px,' + y + 'px,0)';
+    root.classList.toggle('is-zoomed', s > 1.02);
+  }
+
+  function stopAnim() {
+    if (anim) cancelAnimationFrame(anim);
+    anim = null;
+  }
+
+  function animateTo(tx, ty, ts) {
+    stopAnim();
+    var fx = x, fy = y, fs = s, start = null;
+    function tick(now) {
+      if (start === null) start = now;
+      var t = Math.min(1, (now - start) / 260);
+      var e = 1 - Math.pow(1 - t, 3);
+      x = fx + (tx - fx) * e;
+      y = fy + (ty - fy) * e;
+      s = fs + (ts - fs) * e;
+      paint();
+      anim = t < 1 ? requestAnimationFrame(tick) : null;
+    }
+    anim = requestAnimationFrame(tick);
+  }
+
+  function settle() {
+    var fromX = x, fromY = y, fromS = s;
+    s = Math.max(1, Math.min(maxScale, s));
+    clampView();
+    var toX = x, toY = y, toS = s;
+    x = fromX; y = fromY; s = fromS;
+    animateTo(toX, toY, toS);
+  }
+
+  function glide(vx, vy) {
+    stopAnim();
+    vx = Math.max(-45, Math.min(45, vx));
+    vy = Math.max(-45, Math.min(45, vy));
+    function tick() {
+      vx *= 0.94;
+      vy *= 0.94;
+      x += vx;
+      y += vy;
+      clampView();
+      paint();
+      anim = Math.abs(vx) + Math.abs(vy) > 0.3 ? requestAnimationFrame(tick) : null;
+    }
+    anim = requestAnimationFrame(tick);
+  }
+
+  function zoomAt(px, py, target, smooth) {
+    var fromX = x, fromY = y, fromS = s;
+    var next = Math.max(1, Math.min(maxScale, target));
+    x = px - (px - x) * next / s;
+    y = py - (py - y) * next / s;
+    s = next;
+    clampView();
+    if (next > 1.05) loadBig();
+    if (!smooth) { stopAnim(); paint(); return; }
+    var toX = x, toY = y;
+    x = fromX; y = fromY; s = fromS;
+    animateTo(toX, toY, next);
+  }
+
+  function toggleZoom(px, py) {
+    zoomAt(px, py, s > 1.05 ? 1 : Math.min(maxScale, 2.6), true);
+    hideHint();
+  }
+
+  function put(node) {
+    if (img && img.parentNode) img.remove();
+    img = node;
+    img.className = 'drawing-viewer__img';
+    img.draggable = false;
+    stage.appendChild(img);
+    paint();
+  }
+
+  function loadBig() {
+    if (bigLoaded) return;
+    bigLoaded = true;
+    var item = items[index];
+    var mine = token;
+    var big = new Image();
+    big.alt = item.alt;
+    function show() {
+      if (mine !== token || !isOpen) return;
+      put(big);
+      stage.classList.remove('is-loading');
+    }
+    big.onload = function () {
+      if (big.decode) big.decode().then(show, show);
+      else show();
+    };
+    big.onerror = function () { stage.classList.remove('is-loading'); };
+    big.src = isPhone() && item.phone ? item.phone : item.full;
+  }
+
+  function render() {
+    var item = items[index];
+    token++;
+    bigLoaded = false;
+    stopAnim();
+    measure();
+    s = 1;
+    x = (stageW - fitW) / 2;
+    y = fitH > stageH ? 0 : (stageH - fitH) / 2;
+    titleEl.textContent = item.title;
+    countEl.textContent = (index + 1) + ' / ' + items.length;
+    prevBtn.disabled = index === 0;
+    nextBtn.disabled = index === items.length - 1;
+
+    // Start from the copy already on the page when it is the same composition, then sharpen it
+    var inline = item.inline;
+    var ready = inline && inline.complete && inline.naturalWidth;
+    var same = ready && Math.abs(inline.naturalWidth / inline.naturalHeight - fitW / fitH) < 0.02;
+    if (same) {
+      var first = new Image();
+      first.alt = item.alt;
+      first.src = inline.currentSrc || inline.src;
+      put(first);
+      stage.classList.remove('is-loading');
+      if (!isPhone()) loadBig();
+    } else {
+      if (img) img.remove();
+      img = null;
+      stage.classList.add('is-loading');
+      loadBig();
+    }
+  }
+
+  function step(dir) {
+    var next = index + dir;
+    if (next < 0 || next >= items.length) { settle(); return; }
+    index = next;
+    render();
+  }
+
+  function hideHint() {
+    clearTimeout(hintTimer);
+    if (hintEl) hintEl.classList.remove('is-visible');
+  }
+
+  function showHint() {
+    var coarse = window.matchMedia('(pointer: coarse)').matches;
+    hintEl.textContent = coarse ? 'Pinch to zoom' : 'Click or scroll to zoom';
+    hintEl.classList.add('is-visible');
+    clearTimeout(hintTimer);
+    hintTimer = setTimeout(hideHint, 3200);
+  }
+
+  function open(link) {
+    build();
+    items = collect(link);
+    index = Math.max(0, items.map(function (i) { return i.link; }).indexOf(link));
+    opener = link;
+    isOpen = true;
+    document.body.appendChild(root);
+    var gutter = window.innerWidth - document.documentElement.clientWidth;
+    document.documentElement.style.overflow = 'hidden';
+    if (gutter > 0) document.body.style.paddingRight = gutter + 'px';
+    root.offsetWidth;
+    root.classList.add('is-open');
+    render();
+    showHint();
+    closeBtn.focus({ preventScroll: true });
+    // The phone's Back button closes the drawing, not the page
+    history.pushState(history.state, '', window.location.href);
+  }
+
+  function hide() {
+    if (!isOpen) return;
+    isOpen = false;
+    token++;
+    stopAnim();
+    hideHint();
+    pointers = {};
+    gesture = null;
+    root.classList.remove('is-open');
+    document.documentElement.style.overflow = '';
+    document.body.style.paddingRight = '';
+    setTimeout(function () {
+      if (isOpen || !root.parentNode) return;
+      if (img) img.remove();
+      img = null;
+      root.remove();
+    }, 260);
+    if (opener && opener.isConnected) opener.focus({ preventScroll: true });
+  }
+
+  function close() {
+    if (!isOpen) return;
+    hide();
+    skipPop = true;
+    history.back();
+  }
+
+  function local(e) {
+    var r = stage.getBoundingClientRect();
+    return { x: e.clientX - r.left, y: e.clientY - r.top };
+  }
+
+  function pointerList() {
+    return Object.keys(pointers).map(function (k) { return pointers[k]; });
+  }
+
+  function beginGesture() {
+    var list = pointerList();
+    if (list.length === 1) {
+      gesture = { kind: 'drag', px: list[0].x, py: list[0].y, x: x, y: y, moved: gesture ? gesture.moved : false,
+        t: performance.now(), lx: list[0].x, ly: list[0].y, lt: performance.now(), vx: 0, vy: 0 };
+    } else if (list.length === 2) {
+      var a = list[0], b = list[1];
+      gesture = { kind: 'pinch', moved: true, d: Math.max(20, Math.hypot(a.x - b.x, a.y - b.y)),
+        mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2, x: x, y: y, s: s };
+      loadBig();
+      hideHint();
+    }
+  }
+
+  function onDown(e) {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    stopAnim();
+    try { stage.setPointerCapture(e.pointerId); } catch (err) {}
+    pointers[e.pointerId] = local(e);
+    if (pointerList().length === 1) gesture = null;
+    beginGesture();
+  }
+
+  function onMove(e) {
+    if (!pointers[e.pointerId] || !gesture) return;
+    var p = local(e);
+    pointers[e.pointerId] = p;
+    if (gesture.kind === 'pinch') {
+      var list = pointerList();
+      if (list.length < 2) return;
+      var a = list[0], b = list[1];
+      var scale = Math.hypot(a.x - b.x, a.y - b.y) / gesture.d;
+      var mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+      s = Math.max(0.7, Math.min(maxScale * 1.15, gesture.s * scale));
+      x = mx - (gesture.mx - gesture.x) * s / gesture.s;
+      y = my - (gesture.my - gesture.y) * s / gesture.s;
+      paint();
+      return;
+    }
+    var dx = p.x - gesture.px, dy = p.y - gesture.py;
+    if (!gesture.moved && Math.hypot(dx, dy) < 7) return;
+    gesture.moved = true;
+    var wideOpen = fitW * s > stageW + 1;
+    var tallOpen = fitH * s > stageH + 1;
+    x = gesture.x + dx;
+    y = gesture.y + (tallOpen || wideOpen ? dy : 0);
+    if (wideOpen) x = clampAxis(x, fitW * s, stageW);
+    if (tallOpen || wideOpen) y = clampAxis(y, fitH * s, stageH);
+    if (!wideOpen && tallOpen && Math.abs(dy) > Math.abs(dx)) x = gesture.x;
+    var now = performance.now();
+    var dt = Math.max(1, now - gesture.lt);
+    gesture.vx = (p.x - gesture.lx) / dt * 16;
+    gesture.vy = (p.y - gesture.ly) / dt * 16;
+    gesture.lx = p.x; gesture.ly = p.y; gesture.lt = now;
+    paint();
+  }
+
+  function onUp(e) {
+    if (!pointers[e.pointerId]) return;
+    var p = pointers[e.pointerId];
+    delete pointers[e.pointerId];
+    var g = gesture;
+    if (!g) return;
+    if (pointerList().length) { beginGesture(); return; }
+    gesture = null;
+    if (g.kind === 'pinch') { settle(); return; }
+
+    if (!g.moved) {
+      if (e.type === 'pointercancel') return;
+      if (e.pointerType === 'mouse') {
+        var inside = p.x >= x && p.x <= x + fitW * s && p.y >= y && p.y <= y + fitH * s;
+        if (inside) toggleZoom(p.x, p.y);
+        else close();
+        return;
+      }
+      var now = performance.now();
+      if (lastTap && now - lastTap.t < 320 && Math.hypot(p.x - lastTap.x, p.y - lastTap.y) < 40) {
+        lastTap = null;
+        toggleZoom(p.x, p.y);
+      } else {
+        lastTap = { t: now, x: p.x, y: p.y };
+      }
+      return;
+    }
+
+    var wideOpen = fitW * s > stageW + 1;
+    var dx = p.x - g.px, dy = p.y - g.py;
+    if (!wideOpen && Math.abs(dx) > Math.max(46, Math.abs(dy) * 1.3)) { step(dx < 0 ? 1 : -1); return; }
+    if (performance.now() - g.lt > 80) { g.vx = 0; g.vy = 0; }
+    if (wideOpen || fitH * s > stageH + 1) {
+      if (!wideOpen) x = (stageW - fitW * s) / 2;
+      glide(wideOpen ? g.vx : 0, g.vy);
+      return;
+    }
+    settle();
+  }
+
+  function onWheel(e) {
+    e.preventDefault();
+    var p = local(e);
+    zoomAt(p.x, p.y, s * Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0018)), false);
+    hideHint();
+  }
+
+  document.addEventListener('click', function (e) {
+    if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button) return;
+    if (!e.target || !e.target.closest) return;
+    var link = e.target.closest('.project-drawing__link');
+    if (!link) {
+      var cap = e.target.closest('.project-page--drawings figcaption');
+      link = cap && cap.parentNode.querySelector('.project-drawing__link');
+    }
+    if (!link) return;
+    e.preventDefault();
+    e.stopPropagation();
+    open(link);
+  }, true);
+
+  document.addEventListener('keydown', function (e) {
+    if (!isOpen) return;
+    if (e.key === 'Escape') { e.preventDefault(); close(); }
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); step(-1); }
+    else if (e.key === 'ArrowRight') { e.preventDefault(); step(1); }
+    else if (e.key === '+' || e.key === '=') zoomAt(stageW / 2, stageH / 2, s * 1.5, true);
+    else if (e.key === '-') zoomAt(stageW / 2, stageH / 2, s / 1.5, true);
+    else if (e.key === 'Tab') {
+      var stops = [closeBtn, prevBtn, nextBtn].filter(function (b) { return !b.disabled; });
+      var at = stops.indexOf(document.activeElement);
+      e.preventDefault();
+      stops[(at + (e.shiftKey ? stops.length - 1 : 1)) % stops.length].focus();
+    }
+  }, true);
+
+  // Runs before Barba's own popstate handler, so closing a drawing never reloads the page
+  window.addEventListener('popstate', function (e) {
+    if (skipPop) {
+      skipPop = false;
+      e.stopImmediatePropagation();
+      return;
+    }
+    if (!isOpen) return;
+    e.stopImmediatePropagation();
+    hide();
+  }, true);
+
+  window.addEventListener('resize', function () {
+    if (!isOpen) return;
+    var before = s;
+    measure();
+    s = before;
+    clampView();
+    paint();
+  });
+})();
+
 function initProjectPage(rootContainer) {
   runProjectPageCleanup();
 
@@ -4418,6 +5011,7 @@ function initProjectPage(rootContainer) {
   initMemoryPhoto();
   initSpecCounters();
   initFilmstrip();
+  initDrawingStrips(rootContainer);
   initEdenSequence();
 }
 

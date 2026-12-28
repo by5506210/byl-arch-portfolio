@@ -377,16 +377,29 @@ function initSlideshow() {
       clone.style.zIndex = '200';
       clone.style.objectFit = 'cover';
       clone.style.transition = 'all 0.6s cubic-bezier(0.76, 0, 0.24, 1)';
+
+      // Upright screens: grow to the whole picture, where the project page holds it
+      var landing = typeof window.bylZoomLanding === 'function'
+        ? window.bylZoomLanding(href, img.naturalWidth + 'x' + img.naturalHeight)
+        : { whole: false };
+      var paper = null;
+      if (landing.whole) {
+        paper = document.createElement('div');
+        paper.className = 'slideshow__zoom-clone';
+        paper.style.cssText = 'position:fixed;top:42px;left:0;right:0;bottom:0;z-index:199;background:#f4f2ec;opacity:0;transition:opacity 0.45s ease;';
+        document.body.appendChild(paper);
+      }
       document.body.appendChild(clone);
 
       progressContainer.style.opacity = '0';
 
       clone.offsetHeight;
 
-      clone.style.top = '0';
+      if (paper) paper.style.opacity = '1';
+      clone.style.top = landing.whole ? landing.top + 'px' : '0';
       clone.style.left = '0';
       clone.style.width = '100vw';
-      clone.style.height = '100vh';
+      clone.style.height = landing.whole ? landing.height + 'px' : '100vh';
 
       setTimeout(function () {
         window.location.href = href;

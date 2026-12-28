@@ -1402,6 +1402,46 @@ body.portfolio-transition-active .slideshow__scroll-hint {
   }
 }
 
+/* Upright screens (phones, tablets held tall): a wide picture filling a tall screen loses most of itself.
+   Show it whole across the full width, under the bar, with the title on the paper below it.
+   bylZoomLanding in project-page.js grows the thumbnail to this same spot. */
+@media (max-aspect-ratio: 1/1) {
+  .project-hero {
+    height: auto;
+    padding-top: 42px;
+    background: none;
+  }
+
+  .project-hero img {
+    display: block;
+    height: auto;
+    max-height: calc(100vh - 186px);
+    max-height: calc(100svh - 186px);
+  }
+
+  .project-hero__overlay {
+    position: static;
+    padding: 1.25rem 6% 0;
+    background: none;
+  }
+
+  .project-hero__category {
+    color: var(--dark-gray);
+    margin-bottom: 0.35rem;
+  }
+
+  .project-hero__title {
+    color: var(--text-primary);
+  }
+}
+
+/* One column: the title already sits just above, so it is not repeated under the axon */
+@media (max-width: 768px) and (max-aspect-ratio: 1/1) {
+  .project-hero ~ .project-details .project-details__title {
+    display: none;
+  }
+}
+
 .project-back {
   position: fixed;
   top: 2rem;
@@ -1574,9 +1614,14 @@ body.portfolio-transition-active .slideshow__scroll-hint {
   outline-offset: 6px;
 }
 
+/* Each drawing is as large as it can be while still fitting the window whole */
+.project-page--drawings .project-gallery--solo {
+  width: min(85%, max(36rem, calc((100svh - 8.5rem) * var(--ratio, 3))));
+}
+
 /* The long building sections run almost edge to edge */
-.project-gallery--solo.project-gallery--wide {
-  width: 95%;
+.project-page--drawings .project-gallery--solo.project-gallery--wide {
+  width: min(95%, max(36rem, calc((100svh - 8.5rem) * var(--ratio, 3))));
 }
 
 .project-gallery--wide figcaption {
@@ -1608,7 +1653,7 @@ body.portfolio-transition-active .slideshow__scroll-hint {
 }
 
 .project-page--drawings figcaption {
-  margin-top: 0.9rem;
+  margin-top: 1.2rem;
   font-family: var(--font-primary);
   font-size: 0.66rem;
   line-height: 1.6;
@@ -1617,8 +1662,209 @@ body.portfolio-transition-active .slideshow__scroll-hint {
   color: var(--dark-gray);
 }
 
+/* A quiet plus on the caption line: the drawing opens larger */
+.project-page--drawings .project-drawing__link + figcaption {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  cursor: pointer;
+}
+
+.project-page--drawings .project-drawing__link + figcaption::after {
+  content: '+';
+  flex: none;
+  font-size: 0.95rem;
+  line-height: 1;
+  letter-spacing: 0;
+}
+
 .project-page--drawings .project-gallery--duet {
   align-items: start;
+}
+
+/* A set of drawings on one line: swipe, scroll sideways or use the arrows */
+.drawing-strip {
+  --frame: min(76vw, max(30rem, calc((100svh - 13rem) * 1.5)));
+  padding: 2.5rem 0;
+}
+
+.drawing-strip__track {
+  display: flex;
+  gap: clamp(1.75rem, 4vw, 4rem);
+  padding: 0 calc((100% - var(--frame)) / 2);
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+
+.drawing-strip__track::-webkit-scrollbar {
+  display: none;
+}
+
+.drawing-strip__track:focus-visible {
+  outline: 1px solid rgba(17, 17, 15, 0.4);
+  outline-offset: 6px;
+}
+
+.drawing-strip .drawing-strip__frame {
+  flex: none;
+  width: var(--frame);
+  margin: 0;
+  scroll-snap-align: center;
+}
+
+/* One shared frame, so captions line up whatever the drawing's own proportions */
+.drawing-strip__frame img {
+  aspect-ratio: 3 / 2;
+  object-fit: contain;
+}
+
+.drawing-strip__controls {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.35rem;
+  width: var(--frame);
+  margin: 1rem auto 0;
+  font-family: var(--font-primary);
+  font-size: 0.72rem;
+  color: var(--dark-gray);
+}
+
+.drawing-strip__count {
+  margin-right: auto;
+  letter-spacing: 0.08em;
+}
+
+.drawing-strip__step,
+.drawing-viewer__button {
+  min-width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: var(--font-primary);
+  font-size: 1rem;
+  color: var(--text-primary);
+  cursor: pointer;
+  transition: opacity 0.2s ease;
+}
+
+.drawing-strip__step:disabled,
+.drawing-viewer__button:disabled {
+  opacity: 0.22;
+  cursor: default;
+}
+
+/* Drawing viewer: a sheet of the same paper over the page */
+.drawing-viewer {
+  position: fixed;
+  inset: 0;
+  z-index: 9000;
+  background: var(--concrete);
+  opacity: 0;
+  transition: opacity 0.24s ease;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.drawing-viewer.is-open {
+  opacity: 1;
+}
+
+.drawing-viewer__stage {
+  position: absolute;
+  inset: 52px 0 56px;
+  overflow: hidden;
+  isolation: isolate;
+  background: var(--concrete);
+  touch-action: none;
+}
+
+.drawing-viewer__img {
+  position: absolute;
+  top: 0;
+  left: 0;
+  max-width: none;
+  mix-blend-mode: multiply;
+  -webkit-user-drag: none;
+}
+
+.drawing-viewer__stage.is-loading::after {
+  content: 'Loading';
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-family: var(--font-primary);
+  font-size: 0.72rem;
+  color: var(--dark-gray);
+}
+
+.drawing-viewer__bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0 1.35rem;
+  font-family: var(--font-primary);
+  font-size: 0.72rem;
+  color: var(--dark-gray);
+}
+
+.drawing-viewer__bar--top {
+  top: 0;
+  height: 52px;
+  justify-content: space-between;
+}
+
+.drawing-viewer__bar--bottom {
+  bottom: 0;
+  height: 56px;
+}
+
+.drawing-viewer__count,
+.drawing-viewer__hint {
+  white-space: nowrap;
+}
+
+.drawing-viewer__title {
+  color: var(--text-primary);
+}
+
+.drawing-viewer__close {
+  font-size: 0.78rem;
+}
+
+.drawing-viewer__steps {
+  display: flex;
+  margin-left: auto;
+}
+
+.drawing-viewer__hint {
+  opacity: 0;
+  transition: opacity 0.4s ease;
+}
+
+.drawing-viewer__hint.is-visible {
+  opacity: 1;
+}
+
+.drawing-viewer__button:focus-visible,
+.drawing-strip__step:focus-visible {
+  outline: 1px solid var(--text-primary);
+  outline-offset: -6px;
+}
+
+@media (min-width: 769px) {
+  .drawing-viewer__stage {
+    inset: 52px 4vw 56px;
+  }
 }
 
 /* The shared reveal adds 0.12s for every image already shown, which on a page this long leaves the last
@@ -1660,10 +1906,42 @@ body.portfolio-transition-active .slideshow__scroll-hint {
     aspect-ratio: 1;
   }
 
-  /* A 252 m section is unreadable at phone width: keep it tall, run it off the edge, swipe along it */
-  .project-gallery--solo.project-gallery--wide {
+  /* Drawings run edge to edge; captions line up with the text above them */
+  .project-page--drawings .project-gallery--solo,
+  .project-page--drawings .project-gallery--solo.project-gallery--wide,
+  .project-page--drawings .project-gallery--duet {
     width: 100%;
+    padding: 1.4rem 0;
   }
+
+  .project-page--drawings .project-gallery figcaption {
+    padding: 0 6%;
+  }
+
+  .project-page--drawings .project-gallery--solo:not(.project-gallery--wide) .project-drawing__link,
+  .project-gallery--plans .project-drawing__link {
+    padding: 0 3%;
+  }
+
+  /* Stacked sheets carry their own labels, so they keep the text margin */
+  .project-page--drawings .project-gallery--stacked .project-drawing__link {
+    padding: 0 6%;
+  }
+
+  .drawing-strip {
+    --frame: 88vw;
+    padding: 1.4rem 0;
+  }
+
+  .drawing-strip__track {
+    gap: 5vw;
+  }
+
+  .drawing-strip figcaption {
+    padding: 0;
+  }
+
+  /* A 252 m section is unreadable at phone width: keep it tall, run it off the edge, swipe along it */
 
   .project-gallery--wide .project-drawing__link {
     overflow-x: auto;
@@ -1678,10 +1956,6 @@ body.portfolio-transition-active .slideshow__scroll-hint {
   .project-gallery--wide .project-gallery__image img {
     width: 250vw;
     max-width: none;
-  }
-
-  .project-gallery--wide figcaption {
-    padding: 0 2.5%;
   }
 }
 
@@ -1990,9 +2264,23 @@ body.portfolio-transition-active .slideshow__scroll-hint {
 }
 
 .project-single img {
+  width: auto;
+  height: auto;
   max-width: 70%;
   max-height: 85vh;
   object-fit: contain;
+}
+
+@media (max-aspect-ratio: 1/1) {
+  .project-single {
+    padding: 42px 0 0;
+    margin-top: -42px;
+  }
+
+  .project-single img {
+    width: 100%;
+    max-width: none;
+  }
 }
 
 /* Coming soon page */
