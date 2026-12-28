@@ -1541,22 +1541,8 @@ body.portfolio-transition-active .slideshow__scroll-hint {
    Same section headers and gallery rows as The Clearing, with every drawing on its own wide row,
    whole, and linked to its full-size file.
    ============================================ */
-.project-page--drawings .project-section {
-  margin-top: clamp(4.5rem, 9vw, 8.5rem);
-}
-
-.project-page--drawings .project-details {
-  gap: 4rem clamp(4rem, 9vw, 9rem);
-  padding-bottom: 0;
-}
-
 .project-page--drawings .project-details__description + .project-details__description {
   margin-top: 1.1rem;
-}
-
-.project-page--drawings .project-section__sublabel {
-  max-width: 46rem;
-  text-wrap: balance;
 }
 
 /* The drawings are exported on white: multiply drops the white into the page paper.
@@ -1597,6 +1583,12 @@ body.portfolio-transition-active .slideshow__scroll-hint {
   padding-left: 3.4%;
 }
 
+/* Two plans side by side: same frame, so the captions line up */
+.project-gallery--plans img {
+  aspect-ratio: 2400 / 1728;
+  object-fit: contain;
+}
+
 /* Stepping from the open court into the lower gallery: a wide view, then a narrow one, same height */
 .project-page--drawings .project-gallery--descent {
   grid-template-columns: 583fr 381fr;
@@ -1616,19 +1608,13 @@ body.portfolio-transition-active .slideshow__scroll-hint {
 }
 
 .project-page--drawings figcaption {
-  margin-top: 1rem;
+  margin-top: 0.9rem;
   font-family: var(--font-primary);
-  font-size: 0.8rem;
-  line-height: 1.6;
-  color: var(--dark-gray);
-}
-
-.project-drawing__name {
-  margin-right: 1.6em;
   font-size: 0.66rem;
+  line-height: 1.6;
   text-transform: uppercase;
   letter-spacing: 0.15em;
-  color: var(--text-primary);
+  color: var(--dark-gray);
 }
 
 .project-page--drawings .project-gallery--duet {
@@ -1671,10 +1657,6 @@ body.portfolio-transition-active .slideshow__scroll-hint {
 }
 
 @media (max-width: 768px) {
-  .project-page--drawings .project-details {
-    gap: 0;
-  }
-
   .project-page--drawings .project-gallery--descent {
     grid-template-columns: 1fr;
     gap: 2.5rem;
@@ -1682,11 +1664,6 @@ body.portfolio-transition-active .slideshow__scroll-hint {
 
   .project-gallery--descent .project-gallery__image:nth-child(2) img {
     aspect-ratio: 1;
-  }
-
-  .project-drawing__name {
-    display: block;
-    margin: 0 0 0.25rem;
   }
 
   /* A 252 m section is unreadable at phone width: keep it tall, run it off the edge, swipe along it */
