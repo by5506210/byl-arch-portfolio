@@ -1545,13 +1545,9 @@ body.portfolio-transition-active .slideshow__scroll-hint {
   margin-top: clamp(4.5rem, 9vw, 8.5rem);
 }
 
-.project-page--drawings .project-section--first {
-  margin-top: clamp(3rem, 5vw, 5rem);
-}
-
-.project-section--first + .project-details--heroic-drawing {
-  padding: 1rem 8% 2rem;
-  align-items: start;
+.project-page--drawings .project-details {
+  gap: 4rem clamp(4rem, 9vw, 9rem);
+  padding-bottom: 0;
 }
 
 .project-page--drawings .project-details__description + .project-details__description {
@@ -1592,18 +1588,27 @@ body.portfolio-transition-active .slideshow__scroll-hint {
   outline-offset: 6px;
 }
 
-/* The triangle-rule sheet repeats the three views shown right above it: show its plan and chart here,
-   the whole sheet opens from the link */
-.project-drawing--lower-half img {
-  aspect-ratio: 2540 / 1050;
-  object-fit: cover;
-  object-position: 50% 100%;
+/* The long building sections run almost edge to edge */
+.project-gallery--solo.project-gallery--wide {
+  width: 95%;
 }
 
-/* Beside a 5:3 view: same frame, so the two captions line up */
-.project-drawing--five-three img {
-  aspect-ratio: 5 / 3;
-  object-fit: contain;
+.project-gallery--wide figcaption {
+  padding-left: 3.4%;
+}
+
+/* Stepping from the open court into the lower gallery: a wide view, then a narrow one, same height */
+.project-page--drawings .project-gallery--descent {
+  grid-template-columns: 583fr 381fr;
+}
+
+.project-gallery--descent img {
+  aspect-ratio: 583 / 509;
+  object-fit: cover;
+}
+
+.project-gallery--descent .project-gallery__image:nth-child(2) img {
+  aspect-ratio: 381 / 509;
 }
 
 .project-page--drawings figure {
@@ -1611,13 +1616,19 @@ body.portfolio-transition-active .slideshow__scroll-hint {
 }
 
 .project-page--drawings figcaption {
-  margin-top: 0.75rem;
+  margin-top: 1rem;
   font-family: var(--font-primary);
-  font-size: 0.62rem;
+  font-size: 0.8rem;
   line-height: 1.6;
-  text-transform: uppercase;
-  letter-spacing: 0.16em;
   color: var(--dark-gray);
+}
+
+.project-drawing__name {
+  margin-right: 1.6em;
+  font-size: 0.66rem;
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  color: var(--text-primary);
 }
 
 .project-page--drawings .project-gallery--duet {
@@ -1660,14 +1671,46 @@ body.portfolio-transition-active .slideshow__scroll-hint {
 }
 
 @media (max-width: 768px) {
-  .project-section--first + .project-details--heroic-drawing {
-    padding: 0 6% 1rem;
+  .project-page--drawings .project-details {
+    gap: 0;
   }
 
-  /* A sequence keeps its order in one column */
-  .project-gallery--trio.project-gallery--sequence {
+  .project-page--drawings .project-gallery--descent {
     grid-template-columns: 1fr;
-    gap: 2rem;
+    gap: 2.5rem;
+  }
+
+  .project-gallery--descent .project-gallery__image:nth-child(2) img {
+    aspect-ratio: 1;
+  }
+
+  .project-drawing__name {
+    display: block;
+    margin: 0 0 0.25rem;
+  }
+
+  /* A 252 m section is unreadable at phone width: keep it tall, run it off the edge, swipe along it */
+  .project-gallery--solo.project-gallery--wide {
+    width: 100%;
+  }
+
+  .project-gallery--wide .project-drawing__link {
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+
+  .project-gallery--wide .project-drawing__link::-webkit-scrollbar {
+    display: none;
+  }
+
+  .project-gallery--wide .project-gallery__image img {
+    width: 250vw;
+    max-width: none;
+  }
+
+  .project-gallery--wide figcaption {
+    padding: 0 2.5%;
   }
 }
 
