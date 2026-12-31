@@ -1630,7 +1630,7 @@ body.portfolio-transition-active .slideshow__scroll-hint {
 
 /* Two plans side by side: same frame, so the captions line up */
 .project-gallery--plans img {
-  aspect-ratio: 2400 / 1728;
+  aspect-ratio: 2400 / 1501;
   object-fit: contain;
 }
 
@@ -1676,6 +1676,10 @@ body.portfolio-transition-active .slideshow__scroll-hint {
   font-size: 0.95rem;
   line-height: 1;
   letter-spacing: 0;
+}
+
+.project-page--drawings .project-details__meta-row {
+  gap: 1.25rem;
 }
 
 .project-page--drawings .project-gallery--duet {
@@ -1992,6 +1996,10 @@ body.portfolio-transition-active .slideshow__scroll-hint {
   .project-page--drawings .project-gallery--solo:not(.project-gallery--wide) .project-drawing__link,
   .project-gallery--plans .project-drawing__link {
     padding: 0 3%;
+  }
+
+  .project-gallery--plans img {
+    aspect-ratio: 1200 / 855;
   }
 
   .project-page--drawings .glimpse {
