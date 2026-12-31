@@ -1963,6 +1963,15 @@ body.portfolio-transition-active .slideshow__scroll-hint {
   padding-top: 0;
 }
 
+/* A closing drawing as wide as the window: it is cut on both sides, so it runs off both edges */
+.project-page--drawings .project-coda--bleed {
+  width: 100%;
+}
+
+.project-coda--bleed .project-coda__caption {
+  padding: 0 6vw;
+}
+
 .project-page--drawings .project-coda__caption {
   display: flex;
   justify-content: space-between;
@@ -2051,18 +2060,25 @@ body.portfolio-transition-active .slideshow__scroll-hint {
 
   /* A 252 m section is unreadable at phone width: keep it tall, run it off the edge, swipe along it */
 
+  .project-coda--bleed .project-drawing__link,
   .project-gallery--wide .project-drawing__link {
     overflow-x: auto;
     overscroll-behavior-x: contain;
     scrollbar-width: none;
   }
 
+  .project-coda--bleed .project-drawing__link::-webkit-scrollbar,
   .project-gallery--wide .project-drawing__link::-webkit-scrollbar {
     display: none;
   }
 
   .project-gallery--wide .project-gallery__image img {
     width: 250vw;
+    max-width: none;
+  }
+
+  .project-coda--bleed .project-drawing__link img {
+    width: 340vw;
     max-width: none;
   }
 }
