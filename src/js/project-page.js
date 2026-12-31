@@ -4995,6 +4995,68 @@ function initDrawingStrips(rootContainer) {
   });
 })();
 
+// Axon that comes apart: hover with a mouse, tap on a touch screen, or Enter/Space. The cut-out
+// pieces share one picture, fetched as the drawing nears the screen; until it is ready the whole
+// building stays put, so the drawing never goes blank.
+function initAxonExplode(rootContainer) {
+  var root = rootContainer || document;
+  Array.prototype.forEach.call(root.querySelectorAll('[data-axon-explode]'), function (axon) {
+    var wanted = false;
+    var ready = false;
+    var loading = false;
+
+    function render() {
+      var open = wanted && ready;
+      axon.classList.toggle('is-exploded', open);
+      axon.setAttribute('aria-pressed', open ? 'true' : 'false');
+    }
+
+    function load() {
+      if (loading) return;
+      loading = true;
+      var piece = axon.querySelector('.axon-explode__piece');
+      var match = piece && /url\(["']?(.*?)["']?\)/.exec(getComputedStyle(piece).backgroundImage);
+      if (!match) return;
+      var sheet = new Image();
+      sheet.onload = function () {
+        ready = true;
+        render();
+      };
+      sheet.onerror = function () { loading = false; };
+      sheet.src = match[1];
+    }
+
+    function set(open) {
+      wanted = open;
+      if (open) load();
+      render();
+    }
+
+    axon.addEventListener('pointerenter', function (e) {
+      if (e.pointerType === 'mouse') set(true);
+    });
+    axon.addEventListener('pointerleave', function (e) {
+      if (e.pointerType === 'mouse') set(false);
+    });
+    axon.addEventListener('click', function (e) {
+      if (e.pointerType !== 'mouse') set(!wanted);
+    });
+    axon.addEventListener('keydown', function (e) {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      e.preventDefault();
+      set(!wanted);
+    });
+
+    var observer = new IntersectionObserver(function (entries) {
+      if (!entries.some(function (entry) { return entry.isIntersecting; })) return;
+      observer.disconnect();
+      load();
+    }, { rootMargin: '600px 0px' });
+    observer.observe(axon);
+    registerProjectPageCleanup(function () { observer.disconnect(); });
+  });
+}
+
 function initProjectPage(rootContainer) {
   runProjectPageCleanup();
 
@@ -5013,6 +5075,7 @@ function initProjectPage(rootContainer) {
   initFilmstrip();
   initDrawingStrips(rootContainer);
   initEdenSequence();
+  initAxonExplode(rootContainer);
 }
 
 initProjectPage();

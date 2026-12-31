@@ -6187,6 +6187,115 @@ body:has(.contact-page) {
   display: block;
 }
 
+/* Axon that comes apart: the whole building at rest; its pieces slide out to the exploded
+   drawing on hover, tap or Enter (.is-exploded, set by initAxonExplode in project-page.js). */
+.axon-explode {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 3284 / 3700;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.axon-explode:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.axon-explode__piece {
+  position: absolute;
+  background-image: url('../../assets/images/eden-museum/axon-pieces.webp?v=1');
+  background-repeat: no-repeat;
+  opacity: 0;
+  transform: translate(var(--home));
+  transition: transform 0.85s cubic-bezier(0.6, 0, 0.2, 1), opacity 0.2s linear 0.75s;
+  pointer-events: none;
+}
+
+.axon-explode__lines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 0.15s linear;
+  pointer-events: none;
+}
+
+.project-details__drawing .axon-explode__whole {
+  position: absolute;
+  height: auto;
+  transition: opacity 0.35s ease 0.55s;
+  pointer-events: none;
+}
+
+.axon-explode__hint {
+  position: absolute;
+  top: 82%;
+  left: 0;
+  right: 0;
+  font-family: var(--font-primary);
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+  text-align: center;
+  color: var(--dark-gray);
+  transition: opacity 0.3s ease 0.6s;
+  pointer-events: none;
+}
+
+.axon-explode__hint::before {
+  content: 'Hover to explode';
+}
+
+.axon-explode.is-exploded .axon-explode__piece {
+  opacity: 1;
+  transform: translate(0, 0);
+  transition: transform 1.15s cubic-bezier(0.3, 0, 0.1, 1) calc(0.12s + var(--lag, 0s)), opacity 0.12s linear;
+}
+
+.axon-explode.is-exploded .axon-explode__lines {
+  opacity: 1;
+  transition: opacity 0.5s ease 1.15s;
+}
+
+.axon-explode.is-exploded .axon-explode__whole {
+  opacity: 0;
+  transition: opacity 0.4s ease 0.08s;
+}
+
+.axon-explode.is-exploded .axon-explode__hint {
+  opacity: 0;
+  transition: opacity 0.15s linear;
+}
+
+@media (hover: none) {
+  .axon-explode__hint::before {
+    content: 'Tap to explode';
+  }
+}
+
+@media (max-width: 768px) {
+  .axon-explode__piece {
+    background-image: url('../../assets/images/eden-museum/axon-pieces-1200.webp?v=1');
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .axon-explode__piece,
+  .axon-explode.is-exploded .axon-explode__piece {
+    transform: none;
+    transition: opacity 0.3s linear;
+  }
+
+  .axon-explode .axon-explode__lines,
+  .axon-explode .axon-explode__whole,
+  .axon-explode.is-exploded .axon-explode__lines,
+  .axon-explode.is-exploded .axon-explode__whole {
+    transition: opacity 0.3s linear;
+  }
+}
+
 .project-details__info {
   padding-top: 1rem;
 }
