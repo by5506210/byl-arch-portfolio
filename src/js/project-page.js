@@ -5057,6 +5057,54 @@ function initAxonExplode(rootContainer) {
   });
 }
 
+// Closing drawing on phones: it starts close and pulls back as it scrolls into view, so the
+// whole scene (the mountain and the terrain of the hall) ends up in one frame.
+function initPullback(rootContainer) {
+  var scope = rootContainer && rootContainer.querySelectorAll ? rootContainer : document;
+  var calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  Array.prototype.forEach.call(scope.querySelectorAll('[data-pullback]'), function (el) {
+    if (calm) return;
+    var small = window.matchMedia('(max-width: 768px)');
+    var frame = el.parentNode;
+    // Widths in vw, and how far into the drawing the left edge of the screen sits
+    var FULL = 440, FROM = { w: 440, x: 0.2 }, TO = { w: 190, x: 0.21 };
+    var raf = null;
+
+    function update() {
+      raf = null;
+      if (!small.matches) {
+        el.classList.remove('is-live', 'is-traced');
+        el.style.transform = '';
+        return;
+      }
+      el.classList.add('is-live');
+      var rect = frame.getBoundingClientRect();
+      var vh = window.innerHeight;
+      var below = document.documentElement.scrollHeight - (window.pageYOffset + rect.bottom);
+      var start = rect.height * 0.35;
+      var end = rect.height + Math.max(0, Math.min(below * 0.5, 110));
+      var p = Math.max(0, Math.min(1, (vh - rect.top - start) / (end - start)));
+      var w = FROM.w * Math.pow(TO.w / FROM.w, p);
+      var x = FROM.x + (TO.x - FROM.x) * p;
+      el.style.transform = 'translate3d(' + (-x * w).toFixed(3) + 'vw, 0, 0) scale(' + (w / FULL).toFixed(5) + ')';
+      if (p > 0.94) el.classList.add('is-traced');
+      else if (p < 0.6) el.classList.remove('is-traced');
+    }
+
+    function onScroll() { if (!raf) raf = requestAnimationFrame(update); }
+
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    update();
+
+    registerProjectPageCleanup(function () {
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+      if (raf) cancelAnimationFrame(raf);
+    });
+  });
+}
+
 function initProjectPage(rootContainer) {
   runProjectPageCleanup();
 
@@ -5076,6 +5124,7 @@ function initProjectPage(rootContainer) {
   initDrawingStrips(rootContainer);
   initEdenSequence();
   initAxonExplode(rootContainer);
+  initPullback(rootContainer);
 }
 
 initProjectPage();

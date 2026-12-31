@@ -1963,6 +1963,14 @@ body.portfolio-transition-active .slideshow__scroll-hint {
   padding-top: 0;
 }
 
+.pullback {
+  display: block;
+}
+
+.pullback__lines {
+  display: none;
+}
+
 /* A closing drawing as wide as the window: it is cut on both sides, so it runs off both edges */
 .project-page--drawings .project-coda--bleed {
   width: 100%;
@@ -2060,14 +2068,12 @@ body.portfolio-transition-active .slideshow__scroll-hint {
 
   /* A 252 m section is unreadable at phone width: keep it tall, run it off the edge, swipe along it */
 
-  .project-coda--bleed .project-drawing__link,
   .project-gallery--wide .project-drawing__link {
     overflow-x: auto;
     overscroll-behavior-x: contain;
     scrollbar-width: none;
   }
 
-  .project-coda--bleed .project-drawing__link::-webkit-scrollbar,
   .project-gallery--wide .project-drawing__link::-webkit-scrollbar {
     display: none;
   }
@@ -2077,9 +2083,52 @@ body.portfolio-transition-active .slideshow__scroll-hint {
     max-width: none;
   }
 
-  .project-coda--bleed .project-drawing__link img {
-    width: 340vw;
-    max-width: none;
+  /* The closing drawing starts close on the terrain and pulls back while you scroll, until the
+     mountain stands behind the hall. Then a line follows both ridges. initPullback moves it;
+     without it, this is the end position. */
+  .project-coda--bleed .project-drawing__link {
+    position: relative;
+    height: 58vw;
+    overflow: hidden;
+  }
+
+  .pullback {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 440vw;
+    transform-origin: 0 100%;
+    transform: translate3d(-39.9vw, 0, 0) scale(0.43182);
+    mix-blend-mode: multiply;
+  }
+
+  .pullback__lines {
+    display: block;
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    fill: none;
+    stroke: #117a7d;
+    stroke-width: 13;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+  }
+
+  .pullback.is-live {
+    will-change: transform;
+  }
+
+  .pullback.is-live .pullback__lines {
+    clip-path: inset(0 80% 0 0);
+    opacity: 0;
+    transition: opacity 0.4s ease, clip-path 0s linear 0.4s;
+  }
+
+  .pullback.is-live.is-traced .pullback__lines {
+    clip-path: inset(0 24% 0 0);
+    opacity: 1;
+    transition: opacity 0.2s ease, clip-path 2.2s cubic-bezier(0.4, 0, 0.2, 1);
   }
 }
 
