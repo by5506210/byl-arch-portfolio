@@ -6228,6 +6228,19 @@ body:has(.contact-page) {
   text-align: right;
 }
 
+/* Tiny logo in front of an organisation's name; the two never split across lines. */
+.org-mark {
+  white-space: nowrap;
+}
+
+.org-mark__logo {
+  display: inline-block;
+  width: auto;
+  height: 0.85em;
+  margin-right: 0.45em;
+  vertical-align: -0.08em;
+}
+
 .project-details__description {
   font-family: var(--font-primary);
   font-size: 0.88rem;
