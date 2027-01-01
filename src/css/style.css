@@ -2139,11 +2139,11 @@ body.portfolio-transition-active .slideshow__scroll-hint {
     inset: 0;
     width: 100%;
     height: 100%;
-    fill: none;
-    stroke: #117a7d;
-    stroke-width: 13;
+    fill: #087b7c;
+    stroke: rgba(255, 255, 255, 0.8);
+    stroke-width: 5;
     stroke-linejoin: round;
-    stroke-linecap: round;
+    paint-order: stroke;
   }
 
   .pullback.is-live {
