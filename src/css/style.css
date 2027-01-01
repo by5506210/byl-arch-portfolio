@@ -1587,18 +1587,20 @@ body.portfolio-transition-active .slideshow__scroll-hint {
 
 /* The drawings are exported on white: multiply drops the white into the page paper.
    The paper colour sits on the link itself because a content-visibility parent isolates blending. */
-.project-drawing__link {
+.project-drawing__link,
+.project-drawing__sheet {
   display: block;
   background: var(--concrete);
   isolation: isolate;
 }
 
-.project-drawing__link img {
+.project-drawing__link img,
+.project-drawing__sheet img {
   mix-blend-mode: multiply;
 }
 
 /* Legends and heat maps are colour-coded, so skip the muted-until-hover treatment photos get */
-.project-page--drawings .project-drawing__link img {
+.project-page--drawings :is(.project-drawing__link, .project-drawing__sheet) img {
   filter: none;
 }
 
@@ -1724,7 +1726,7 @@ body.portfolio-transition-active .slideshow__scroll-hint {
   margin: 0;
 }
 
-.glimpse__panel .project-drawing__link {
+.glimpse__panel .project-drawing__sheet {
   background: #fff;
   border: 1px solid rgba(22, 20, 18, 0.2);
 }
@@ -1842,8 +1844,10 @@ body.portfolio-transition-active .slideshow__scroll-hint {
   opacity: 0;
   transition: opacity 0.24s ease;
   touch-action: none;
+  transform-origin: 0 0;
   -webkit-user-select: none;
   user-select: none;
+  -webkit-touch-callout: none;
 }
 
 .drawing-viewer.is-open {
@@ -1864,8 +1868,11 @@ body.portfolio-transition-active .slideshow__scroll-hint {
   top: 0;
   left: 0;
   max-width: none;
+  transform-origin: 0 0;
   mix-blend-mode: multiply;
   -webkit-user-drag: none;
+  /* Fingers always land on the stage, so swapping in the sharp picture never drops a touch */
+  pointer-events: none;
 }
 
 .drawing-viewer__stage.is-loading::after {
@@ -1877,6 +1884,12 @@ body.portfolio-transition-active .slideshow__scroll-hint {
   font-family: var(--font-primary);
   font-size: 0.72rem;
   color: var(--dark-gray);
+}
+
+/* Full-screen pages own every swipe. If someone arrives with the page still pinch-zoomed, give the
+   fingers back to the browser so they can zoom out again. */
+.is-page-zoomed :is(.landing, .projects-helix__stage, .field-lab-page, .moodboard-mindmap canvas, .moodboard-mindmap svg) {
+  touch-action: auto;
 }
 
 .drawing-viewer__bar {
@@ -2010,7 +2023,7 @@ body.portfolio-transition-active .slideshow__scroll-hint {
     padding: 0 6%;
   }
 
-  .project-page--drawings .project-gallery--solo:not(.project-gallery--wide) .project-drawing__link,
+  .project-page--drawings .project-gallery--solo:not(.project-gallery--wide) :is(.project-drawing__link, .project-drawing__sheet),
   .project-gallery--plans .project-drawing__link {
     padding: 0 3%;
   }
@@ -2019,37 +2032,55 @@ body.portfolio-transition-active .slideshow__scroll-hint {
     aspect-ratio: 1200 / 855;
   }
 
+  /* The pictures line up with the drawings below, the words with the text above */
   .project-page--drawings .glimpse {
-    width: 88%;
+    width: 94%;
     padding: 1.4rem 0 3.4rem;
   }
 
-  .glimpse__row--views,
-  .glimpse__row--steps {
-    grid-template-columns: 1fr;
+  .glimpse__title {
+    padding: 0 3vw;
   }
 
   .glimpse__row--views {
+    grid-template-columns: 1fr;
     gap: 2.6rem;
   }
 
-  .glimpse__row--steps {
-    margin-top: 3.6rem;
-  }
-
   .project-page--drawings .glimpse__panel figcaption {
-    padding: 0;
+    padding: 0 3vw;
     font-size: 0.78rem;
   }
 
+  /* The three steps stay on one line, so the sculpture appears from left to right */
+  .glimpse__row--steps {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(0, 1fr);
+    column-gap: 1.2vw;
+    margin-top: 3.2rem;
+  }
+
+  .project-page--drawings .glimpse__row--steps figcaption {
+    margin-top: 0.7rem;
+    padding: 0;
+    font-size: 0.62rem;
+    line-height: 1.5;
+    letter-spacing: 0.03em;
+  }
+
+  .glimpse__row--steps figcaption b {
+    display: block;
+    margin: 0;
+  }
+
+  /* Level with the pictures: their height is 575/1200 of their width */
   .glimpse__arrow {
-    justify-self: center;
-    margin: 1.1rem 0 1.5rem;
-    transform: rotate(90deg);
+    align-self: start;
+    margin: calc(6.7vw - 0.4rem) 0 0;
+    font-size: 0.8rem;
   }
 
   /* Stacked sheets carry their own labels, so they keep the text margin */
-  .project-page--drawings .project-gallery--stacked:not(.project-gallery--wide) .project-drawing__link {
+  .project-page--drawings .project-gallery--stacked:not(.project-gallery--wide) .project-drawing__sheet {
     padding: 0 6%;
   }
 

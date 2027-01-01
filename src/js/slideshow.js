@@ -313,6 +313,7 @@ function initSlideshow() {
   }, { passive: false });
 
   container.addEventListener('touchmove', function (e) {
+    if (document.documentElement.classList.contains('is-page-zoomed')) return; // let the fingers zoom back out
     e.preventDefault(); // Prevents iOS rubber banding / overscroll bounce
 
     var touchY = e.touches[0].clientY;

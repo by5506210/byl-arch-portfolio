@@ -3974,6 +3974,7 @@ function initProjectsAtlas() {
 
   function handleStageTouchMove(evt) {
     if (disposed || !hasTouchInput) return;
+    if (document.documentElement.classList.contains('is-page-zoomed')) return;
     var touch = getPrimaryTouch(evt);
     if (!touch) return;
     if (evt.cancelable) evt.preventDefault();
@@ -4501,6 +4502,18 @@ function initDrawingStrips(rootContainer) {
   });
 }
 
+// Marks the document while the browser itself has the page pinch-zoomed, so the full-screen pages
+// that own every swipe (landing, spiral, moodboard) let the fingers zoom back out.
+(function () {
+  var view = window.visualViewport;
+  if (!view) return;
+  function mark() {
+    document.documentElement.classList.toggle('is-page-zoomed', view.scale > 1.02);
+  }
+  view.addEventListener('resize', mark);
+  mark();
+})();
+
 // Drawing viewer — a drawing opens over the page instead of in a new tab. Pinch, double-tap,
 // click or scroll to zoom, drag to move, swipe or use the arrows for the next drawing.
 (function () {
@@ -4517,15 +4530,17 @@ function initDrawingStrips(rootContainer) {
   var skipPop = false;
   var fitW = 0, fitH = 0, stageW = 0, stageH = 0, maxScale = 6;
   var x = 0, y = 0, s = 1;
+  var drawn = 1;
+  var frame = null;
   var anim = null;
   var hintTimer = null;
+  var bigTimer = null;
+  var waiting = null;
+  var touchEvents = 'ontouchstart' in window;
   var pointers = {};
+  var points = [];
   var gesture = null;
   var lastTap = null;
-
-  function isPhone() {
-    return window.matchMedia('(max-width: 768px) and (max-aspect-ratio: 1/1)').matches;
-  }
 
   function button(cls, label, text) {
     var b = document.createElement('button');
@@ -4578,10 +4593,16 @@ function initDrawingStrips(rootContainer) {
     closeBtn.addEventListener('click', function () { close(); });
     prevBtn.addEventListener('click', function () { step(-1); });
     nextBtn.addEventListener('click', function () { step(1); });
-    stage.addEventListener('pointerdown', onDown);
-    stage.addEventListener('pointermove', onMove);
-    stage.addEventListener('pointerup', onUp);
-    stage.addEventListener('pointercancel', onUp);
+    if (touchEvents) {
+      root.addEventListener('touchstart', onTouch, { passive: false });
+      root.addEventListener('touchmove', onTouch, { passive: false });
+      root.addEventListener('touchend', onTouch, { passive: false });
+      root.addEventListener('touchcancel', onTouch, { passive: false });
+    }
+    stage.addEventListener('pointerdown', onPointer);
+    stage.addEventListener('pointermove', onPointer);
+    stage.addEventListener('pointerup', onPointer);
+    stage.addEventListener('pointercancel', onPointer);
     stage.addEventListener('wheel', onWheel, { passive: false });
     stage.addEventListener('dragstart', function (e) { e.preventDefault(); });
     root.addEventListener('gesturestart', function (e) { e.preventDefault(); });
@@ -4599,9 +4620,7 @@ function initDrawingStrips(rootContainer) {
         title: (a.dataset.title || (cap ? cap.textContent : '') || '').replace(/\s+/g, ' ').trim(),
         alt: inline ? inline.alt : '',
         full: a.href,
-        size: a.dataset.size || '',
-        phone: a.dataset.phone || '',
-        phoneSize: a.dataset.phoneSize || ''
+        size: a.dataset.size || ''
       };
     });
   }
@@ -4609,12 +4628,9 @@ function initDrawingStrips(rootContainer) {
   function measure() {
     stageW = stage.clientWidth;
     stageH = stage.clientHeight;
-    var item = items[index];
-    var usePhone = isPhone() && item.phone;
-    var dims = (usePhone ? item.phoneSize : item.size).split('x');
+    var dims = items[index].size.split('x');
     var ratio = (parseFloat(dims[0]) || 3) / (parseFloat(dims[1]) || 2);
-    // A tall phone sheet fills the width and scrolls; everything else is shown whole.
-    fitW = usePhone ? stageW : Math.min(stageW, stageH * ratio);
+    fitW = Math.min(stageW, stageH * ratio);
     fitH = fitW / ratio;
     maxScale = Math.max(3, Math.min(8, 4200 / fitW));
   }
@@ -4629,13 +4645,27 @@ function initDrawingStrips(rootContainer) {
     y = clampAxis(y, fitH * s, stageH);
   }
 
-  // Real width and height rather than a CSS scale, so linework stays sharp at every zoom
-  function paint() {
+  // While it moves the picture is only scaled, which a phone can keep up with. At rest it gets its
+  // real width and height, so linework stays sharp at every zoom.
+  function paint(moving) {
     if (!img) return;
-    img.style.width = (fitW * s) + 'px';
-    img.style.height = (fitH * s) + 'px';
-    img.style.transform = 'translate3d(' + x + 'px,' + y + 'px,0)';
+    if (!moving) {
+      if (frame) cancelAnimationFrame(frame);
+      frame = null;
+      drawn = s;
+      img.style.width = (fitW * s) + 'px';
+      img.style.height = (fitH * s) + 'px';
+    }
+    img.style.transform = 'translate3d(' + x + 'px,' + y + 'px,0) scale(' + (s / drawn) + ')';
     root.classList.toggle('is-zoomed', s > 1.02);
+  }
+
+  function paintSoon() {
+    if (frame) return;
+    frame = requestAnimationFrame(function () {
+      frame = null;
+      paint(true);
+    });
   }
 
   function stopAnim() {
@@ -4653,8 +4683,8 @@ function initDrawingStrips(rootContainer) {
       x = fx + (tx - fx) * e;
       y = fy + (ty - fy) * e;
       s = fs + (ts - fs) * e;
-      paint();
       anim = t < 1 ? requestAnimationFrame(tick) : null;
+      paint(!!anim);
     }
     anim = requestAnimationFrame(tick);
   }
@@ -4678,8 +4708,8 @@ function initDrawingStrips(rootContainer) {
       x += vx;
       y += vy;
       clampView();
-      paint();
       anim = Math.abs(vx) + Math.abs(vy) > 0.3 ? requestAnimationFrame(tick) : null;
+      paint(!!anim);
     }
     anim = requestAnimationFrame(tick);
   }
@@ -4712,7 +4742,16 @@ function initDrawingStrips(rootContainer) {
     paint();
   }
 
+  // The sharp file waits for the fingers to lift: swapping it in mid-pinch makes the zoom stutter
+  function showBig() {
+    if (!waiting || (gesture && img)) return;
+    put(waiting);
+    waiting = null;
+    stage.classList.remove('is-loading');
+  }
+
   function loadBig() {
+    clearTimeout(bigTimer);
     if (bigLoaded) return;
     bigLoaded = true;
     var item = items[index];
@@ -4721,26 +4760,27 @@ function initDrawingStrips(rootContainer) {
     big.alt = item.alt;
     function show() {
       if (mine !== token || !isOpen) return;
-      put(big);
-      stage.classList.remove('is-loading');
+      waiting = big;
+      showBig();
     }
     big.onload = function () {
       if (big.decode) big.decode().then(show, show);
       else show();
     };
     big.onerror = function () { stage.classList.remove('is-loading'); };
-    big.src = isPhone() && item.phone ? item.phone : item.full;
+    big.src = item.full;
   }
 
   function render() {
     var item = items[index];
     token++;
     bigLoaded = false;
+    waiting = null;
+    clearTimeout(bigTimer);
     stopAnim();
     measure();
     s = 1;
-    x = (stageW - fitW) / 2;
-    y = fitH > stageH ? 0 : (stageH - fitH) / 2;
+    clampView();
     titleEl.textContent = item.title;
     countEl.textContent = (index + 1) + ' / ' + items.length;
     prevBtn.disabled = index === 0;
@@ -4756,7 +4796,8 @@ function initDrawingStrips(rootContainer) {
       first.src = inline.currentSrc || inline.src;
       put(first);
       stage.classList.remove('is-loading');
-      if (!isPhone()) loadBig();
+      // A short wait, so leafing through the drawings does not download every one of them
+      bigTimer = setTimeout(loadBig, 250);
     } else {
       if (img) img.remove();
       img = null;
@@ -4785,6 +4826,34 @@ function initDrawingStrips(rootContainer) {
     hintTimer = setTimeout(hideHint, 3200);
   }
 
+  // If the page is pinch-zoomed when a drawing opens, the viewer still fills exactly what is on
+  // screen, instead of trapping the reader in one corner of it
+  function fitScreen() {
+    var view = window.visualViewport;
+    var zoomed = view && view.scale > 1.02;
+    root.style.width = zoomed ? view.width * view.scale + 'px' : '';
+    root.style.height = zoomed ? view.height * view.scale + 'px' : '';
+    root.style.transform = zoomed
+      ? 'translate(' + view.offsetLeft + 'px,' + view.offsetTop + 'px) scale(' + 1 / view.scale + ')'
+      : '';
+  }
+
+  // Turning the phone, or its toolbar sliding away, keeps the same spot in the middle
+  function refit() {
+    if (!isOpen) return;
+    fitScreen();
+    if (stage.clientWidth === stageW && stage.clientHeight === stageH) return;
+    var cx = (stageW / 2 - x) / (fitW * s), cy = (stageH / 2 - y) / (fitH * s);
+    stopAnim();
+    measure();
+    s = Math.max(1, Math.min(maxScale, s));
+    x = stageW / 2 - cx * fitW * s;
+    y = stageH / 2 - cy * fitH * s;
+    clampView();
+    paint();
+    if (gesture) beginGesture(points);
+  }
+
   function open(link) {
     build();
     items = collect(link);
@@ -4792,6 +4861,7 @@ function initDrawingStrips(rootContainer) {
     opener = link;
     isOpen = true;
     document.body.appendChild(root);
+    fitScreen();
     var gutter = window.innerWidth - document.documentElement.clientWidth;
     document.documentElement.style.overflow = 'hidden';
     if (gutter > 0) document.body.style.paddingRight = gutter + 'px';
@@ -4810,7 +4880,10 @@ function initDrawingStrips(rootContainer) {
     token++;
     stopAnim();
     hideHint();
+    clearTimeout(bigTimer);
+    waiting = null;
     pointers = {};
+    points = [];
     gesture = null;
     root.classList.remove('is-open');
     document.documentElement.style.overflow = '';
@@ -4833,52 +4906,42 @@ function initDrawingStrips(rootContainer) {
 
   function local(e) {
     var r = stage.getBoundingClientRect();
-    return { x: e.clientX - r.left, y: e.clientY - r.top };
+    var k = stageW / r.width;
+    return { x: (e.clientX - r.left) * k, y: (e.clientY - r.top) * k };
   }
 
-  function pointerList() {
-    return Object.keys(pointers).map(function (k) { return pointers[k]; });
-  }
-
-  function beginGesture() {
-    var list = pointerList();
+  // One finger drags, two pinch. Starting over each time a finger lands or lifts keeps the drawing
+  // still under whatever is left on the glass.
+  function beginGesture(list) {
+    var fresh = !gesture;
+    var now = performance.now();
+    points = list;
     if (list.length === 1) {
-      gesture = { kind: 'drag', px: list[0].x, py: list[0].y, x: x, y: y, moved: gesture ? gesture.moved : false,
-        t: performance.now(), lx: list[0].x, ly: list[0].y, lt: performance.now(), vx: 0, vy: 0 };
-    } else if (list.length === 2) {
-      var a = list[0], b = list[1];
-      gesture = { kind: 'pinch', moved: true, d: Math.max(20, Math.hypot(a.x - b.x, a.y - b.y)),
-        mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2, x: x, y: y, s: s };
-      loadBig();
-      hideHint();
+      gesture = { kind: 'drag', px: list[0].x, py: list[0].y, x: x, y: y,
+        moved: !fresh, pinched: !fresh, lx: list[0].x, ly: list[0].y, lt: now, vx: 0, vy: 0 };
+      return;
     }
+    var a = list[0], b = list[1];
+    gesture = { kind: 'pinch', d: Math.max(20, Math.hypot(a.x - b.x, a.y - b.y)),
+      mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2, x: x, y: y, s: s };
+    loadBig();
+    hideHint();
   }
 
-  function onDown(e) {
-    if (e.pointerType === 'mouse' && e.button !== 0) return;
-    stopAnim();
-    try { stage.setPointerCapture(e.pointerId); } catch (err) {}
-    pointers[e.pointerId] = local(e);
-    if (pointerList().length === 1) gesture = null;
-    beginGesture();
-  }
-
-  function onMove(e) {
-    if (!pointers[e.pointerId] || !gesture) return;
-    var p = local(e);
-    pointers[e.pointerId] = p;
+  function moveGesture(list) {
+    points = list;
+    if (!gesture || !list.length) return;
     if (gesture.kind === 'pinch') {
-      var list = pointerList();
       if (list.length < 2) return;
       var a = list[0], b = list[1];
       var scale = Math.hypot(a.x - b.x, a.y - b.y) / gesture.d;
-      var mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
       s = Math.max(0.7, Math.min(maxScale * 1.15, gesture.s * scale));
-      x = mx - (gesture.mx - gesture.x) * s / gesture.s;
-      y = my - (gesture.my - gesture.y) * s / gesture.s;
-      paint();
+      x = (a.x + b.x) / 2 - (gesture.mx - gesture.x) * s / gesture.s;
+      y = (a.y + b.y) / 2 - (gesture.my - gesture.y) * s / gesture.s;
+      paintSoon();
       return;
     }
+    var p = list[0];
     var dx = p.x - gesture.px, dy = p.y - gesture.py;
     if (!gesture.moved && Math.hypot(dx, dy) < 7) return;
     gesture.moved = true;
@@ -4894,47 +4957,95 @@ function initDrawingStrips(rootContainer) {
     gesture.vx = (p.x - gesture.lx) / dt * 16;
     gesture.vy = (p.y - gesture.ly) / dt * 16;
     gesture.lx = p.x; gesture.ly = p.y; gesture.lt = now;
-    paint();
+    paintSoon();
   }
 
-  function onUp(e) {
-    if (!pointers[e.pointerId]) return;
-    var p = pointers[e.pointerId];
-    delete pointers[e.pointerId];
+  // tap: what a press without movement means — 'click' for a mouse, 'tap' for a finger
+  function endGesture(tap) {
     var g = gesture;
-    if (!g) return;
-    if (pointerList().length) { beginGesture(); return; }
+    var p = points[0];
     gesture = null;
+    points = [];
+    if (!g) return;
+    showBig();
     if (g.kind === 'pinch') { settle(); return; }
 
+    // A press that caught the picture mid-zoom lets it finish
+    if (!g.moved && drawn !== s) { settle(); return; }
     if (!g.moved) {
-      if (e.type === 'pointercancel') return;
-      if (e.pointerType === 'mouse') {
+      if (tap === 'click') {
         var inside = p.x >= x && p.x <= x + fitW * s && p.y >= y && p.y <= y + fitH * s;
         if (inside) toggleZoom(p.x, p.y);
         else close();
-        return;
-      }
-      var now = performance.now();
-      if (lastTap && now - lastTap.t < 320 && Math.hypot(p.x - lastTap.x, p.y - lastTap.y) < 40) {
-        lastTap = null;
-        toggleZoom(p.x, p.y);
-      } else {
-        lastTap = { t: now, x: p.x, y: p.y };
+      } else if (tap === 'tap') {
+        var now = performance.now();
+        if (lastTap && now - lastTap.t < 320 && Math.hypot(p.x - lastTap.x, p.y - lastTap.y) < 40) {
+          lastTap = null;
+          toggleZoom(p.x, p.y);
+        } else {
+          lastTap = { t: now, x: p.x, y: p.y };
+        }
       }
       return;
     }
 
     var wideOpen = fitW * s > stageW + 1;
+    var tallOpen = fitH * s > stageH + 1;
     var dx = p.x - g.px, dy = p.y - g.py;
-    if (!wideOpen && Math.abs(dx) > Math.max(46, Math.abs(dy) * 1.3)) { step(dx < 0 ? 1 : -1); return; }
+    if (!tap || s < 1 || s > maxScale) { settle(); return; }
+    // The finger left over from a pinch never turns the page
+    if (!wideOpen && !g.pinched && Math.abs(dx) > Math.max(46, Math.abs(dy) * 1.3)) { step(dx < 0 ? 1 : -1); return; }
+    if (!wideOpen && !tallOpen) { settle(); return; }
     if (performance.now() - g.lt > 80) { g.vx = 0; g.vy = 0; }
-    if (wideOpen || fitH * s > stageH + 1) {
-      if (!wideOpen) x = (stageW - fitW * s) / 2;
-      glide(wideOpen ? g.vx : 0, g.vy);
+    if (!wideOpen) x = (stageW - fitW * s) / 2;
+    glide(wideOpen ? g.vx : 0, g.vy);
+  }
+
+  // The browser's own list of fingers is read afresh on every event, so a finger it loses track of
+  // (a call, a swipe from the screen edge) can never leave the zoom waiting for it to lift.
+  function onTouch(e) {
+    var onButton = e.target.closest && e.target.closest('button');
+    if (e.cancelable && (e.type === 'touchmove' || !onButton)) e.preventDefault();
+    var list = Array.prototype.slice.call(e.touches, 0, 2).map(local);
+    if (e.type === 'touchmove') { moveGesture(list); return; }
+    if (!list.length) { endGesture(e.type === 'touchend' ? 'tap' : ''); return; }
+    if (e.type === 'touchstart') {
+      if (onButton && list.length === 1) return;
+      stopAnim();
+      if (list.length === 1) { gesture = null; }
+    }
+    beginGesture(list);
+  }
+
+  // Mouse and pen; fingers only where the browser has no touch events
+  function onPointer(e) {
+    if (e.pointerType === 'touch' && touchEvents) return;
+    if (e.type === 'pointerdown') {
+      if (e.pointerType === 'mouse') {
+        if (e.button !== 0) return;
+        pointers = {};
+      }
+      stopAnim();
+      try { stage.setPointerCapture(e.pointerId); } catch (err) {}
+      pointers[e.pointerId] = local(e);
+      if (Object.keys(pointers).length === 1) gesture = null;
+      beginGesture(pointerList());
       return;
     }
-    settle();
+    if (!pointers[e.pointerId]) return;
+    if (e.type === 'pointermove') {
+      pointers[e.pointerId] = local(e);
+      moveGesture(pointerList());
+      return;
+    }
+    delete pointers[e.pointerId];
+    var left = pointerList();
+    if (left.length) beginGesture(left);
+    else endGesture(e.type === 'pointerup' ? (e.pointerType === 'mouse' ? 'click' : 'tap') : '');
+  }
+
+  function pointerList() {
+    return Object.keys(pointers).slice(0, 2).map(function (k) { return pointers[k]; });
   }
 
   function onWheel(e) {
@@ -4985,14 +5096,11 @@ function initDrawingStrips(rootContainer) {
     hide();
   }, true);
 
-  window.addEventListener('resize', function () {
-    if (!isOpen) return;
-    var before = s;
-    measure();
-    s = before;
-    clampView();
-    paint();
-  });
+  window.addEventListener('resize', refit);
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', refit);
+    window.visualViewport.addEventListener('scroll', refit);
+  }
 })();
 
 // Axon that comes apart: hover with a mouse, tap on a touch screen, or Enter/Space. The cut-out
